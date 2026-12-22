@@ -744,6 +744,50 @@ textarea {
 }
 
 /* ---------- small screens ---------- */
+/* ---------- activity log (activity.html) ---------- */
+.activity {
+  display: grid;
+  gap: 14px;
+  padding: 22px 24px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+.activity-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 14px;
+}
+.activity-tools .segmented {
+  flex: 0 1 auto;
+  align-self: center;
+}
+.activity-tools .field {
+  flex: 0 0 200px;
+}
+.activity-tools .field.grow {
+  flex: 1 1 240px;
+}
+.activity .table td:first-child {
+  white-space: nowrap;
+}
+.activity .table .pill {
+  margin-top: 4px;
+  padding: 2px 9px;
+  font-size: 11px;
+}
+.activity-action {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.activity-action--warn {
+  color: var(--danger);
+}
+.activity .actions {
+  justify-content: center;
+}
+
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: 1fr;
@@ -765,8 +809,12 @@ textarea {
     flex-direction: column;
     align-items: stretch;
   }
-  .editor {
+  .editor,
+  .activity {
     padding: 16px 12px;
+  }
+  .activity-tools .field {
+    flex: 1 1 100%;
   }
   .row {
     grid-template-columns: 1fr;

@@ -116,7 +116,7 @@ export function acceptContract(user, b, contractId, version, meta) {
           "You can read it again any time from the contract link we sent you."
       );
     }
-    return { created: changes === 1 };
+    return { created: changes === 1, title: c.title, version: c.version };
   });
 }
 
@@ -180,10 +180,12 @@ export function createContract(d, adminId) {
 /**
  * Saves the draft, status and links. With `publish`, also publishes the draft as a new
  * version, unless its text is unchanged since the last version.
- * Returns { published: version number | null } or { status, error, errors } on failure.
+ * Returns { published: version number | null, unchanged?, changes: [what changed, in words] }
+ * or { status, error, errors } on failure.
  */
 export function saveContract(id, d, adminId, { publish = false } = {}) {
-  if (!q.contractById.get(id)) return { status: 404, error: "That contract no longer exists." };
+  const before = q.contractById.get(id);
+  if (!before) return { status: 404, error: "That contract no longer exists." };
   if (publish && !d.appliesToAll && !d.tours.length && !d.bookings.length) {
     return {
       status: 422,
@@ -191,16 +193,42 @@ export function saveContract(id, d, adminId, { publish = false } = {}) {
       errors: { targets: "Pick “All bookings”, or at least one package or booking." },
     };
   }
+  const changes = describeChanges(before, q.contractLinks.all(id), d);
   return transaction(() => {
     q.updateContract.run(d.title, d.body, d.status, d.appliesToAll ? 1 : 0, id);
     writeLinks(id, d);
-    if (!publish) return { published: null };
+    if (!publish) return { published: null, changes };
     const last = latestVersion(id);
-    if (last && last.title === d.title && last.body === d.body) return { published: null, unchanged: last.version };
+    if (last && last.title === d.title && last.body === d.body) return { published: null, unchanged: last.version, changes };
     q.insertContractVersion.run(id, id, d.title, d.body, adminId);
-    return { published: latestVersion(id).version };
+    return { published: latestVersion(id).version, changes };
   });
 }
+
+const STATUS_LABEL = { active: "Active", inactive: "Inactive", archived: "Archived" };
+
+/** What a save changes, in words for the activity log: ["Status: Active → Archived", …]. */
+function describeChanges(before, links, d) {
+  const out = [];
+  if (before.title !== d.title) out.push(`Title: "${before.title}" → "${d.title}"`);
+  if (before.body !== d.body) out.push("Terms edited");
+  if (before.status !== d.status) out.push(`Status: ${STATUS_LABEL[before.status]} → ${STATUS_LABEL[d.status]}`);
+
+  const was = scopeText({
+    appliesToAll: Boolean(before.applies_to_all),
+    tours: links.filter((l) => l.kind === "tour").map((l) => l.target),
+    bookings: links.filter((l) => l.kind === "booking").map((l) => l.target),
+  });
+  const now = scopeText(d);
+  if (was !== now) out.push(`Applies to: ${was} → ${now}`);
+  return out;
+}
+
+/** "All bookings" or "Paris, Rome, GT-ABC234", for the activity log. */
+export const scopeText = (d) =>
+  d.appliesToAll
+    ? "All bookings"
+    : [...d.tours.map((t) => findTour(t)?.city ?? t).sort(), ...[...d.bookings].sort()].join(", ") || "nothing";
 
 /** Contracts for the admin list. */
 export function contractList() {

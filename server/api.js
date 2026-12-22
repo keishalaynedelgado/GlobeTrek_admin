@@ -8,6 +8,7 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { q } from "./db.js";
+import { activityPage, logActivity } from "./activity.js";
 import {
   REF_RE,
   acceptContract,
@@ -17,6 +18,7 @@ import {
   createContract,
   readContractInput,
   saveContract,
+  scopeText,
   tourOptions,
 } from "./contracts.js";
 
@@ -96,6 +98,9 @@ function clientIp(req) {
   return req.socket.remoteAddress || "unknown";
 }
 
+/** Where a request came from, for the activity log. */
+const origin = (req) => ({ ip: clientIp(req), userAgent: String(req.headers["user-agent"] || "") });
+
 /* ---------- helpers ---------- */
 function send(res, status, body) {
   res.statusCode = status;
@@ -149,11 +154,17 @@ async function login(req, res) {
   if (!user || !ok) {
     hit(ipKey);
     hit(emailKey);
+    logActivity(user ?? null, "login_failed", {
+      email,
+      details: user ? "Wrong password" : "No account uses this email",
+      ...origin(req),
+    });
     return send(res, 401, { error: "Incorrect email or password." });
   }
   hits.delete(emailKey);
 
   q.touchLogin.run(user.id);
+  logActivity(user, "login", origin(req));
   const token = randomBytes(32).toString("base64url");
   q.insertSession.run(sha256(token), user.id, `+${SESSION_SECONDS} seconds`);
   setCookie(res, token, SESSION_SECONDS, isSecure(req));
@@ -162,7 +173,11 @@ async function login(req, res) {
 
 function logout(req, res) {
   const token = readToken(req);
-  if (token) q.deleteSession.run(sha256(token));
+  if (token) {
+    const user = q.sessionUser.get(sha256(token));
+    if (user) logActivity(user, "logout", origin(req));
+    q.deleteSession.run(sha256(token));
+  }
   setCookie(res, "", 0, isSecure(req));
   send(res, 200, { ok: true });
 }
@@ -191,12 +206,19 @@ async function acceptMyContract(req, res) {
   if (!b) return send(res, 404, { error: "We couldn't find that booking on your account." });
   if (body.accepted !== true) return send(res, 422, { error: "Tick the box to confirm you agree to the contract." });
 
-  const result = acceptContract(user, b, Number(body.contractId), Number(body.version), {
-    ip: clientIp(req),
-    userAgent: String(req.headers["user-agent"] || ""),
-  });
+  const result = acceptContract(user, b, Number(body.contractId), Number(body.version), origin(req));
   const booking = bookingContracts(b);
   if (result.error) return send(res, result.status, { error: result.error, booking });
+  if (result.created) {
+    // Accepting is always a customer action, even when the account is also an admin.
+    logActivity(user, "contract_accepted", {
+      role: "customer",
+      details: `"${result.title}" version ${result.version} for booking ${b.reference}`,
+      contractId: Number(body.contractId),
+      ref: b.reference,
+      ...origin(req),
+    });
+  }
   send(res, result.created ? 201 : 200, { booking });
 }
 
@@ -229,7 +251,13 @@ async function adminCreateContract(req, res) {
   if (!admin) return;
   const { data, errors } = readContractInput(await readJson(req, ADMIN_BODY_LIMIT));
   if (Object.keys(errors).length) return send(res, 422, { error: "Please fix the highlighted fields.", errors });
-  send(res, 201, contractDetail(createContract(data, admin.id)));
+  const id = createContract(data, admin.id);
+  logActivity(admin, "contract_created", {
+    details: `"${data.title}" · Status: ${data.status[0].toUpperCase()}${data.status.slice(1)} · Applies to: ${scopeText(data)}`,
+    contractId: id,
+    ...origin(req),
+  });
+  send(res, 201, contractDetail(id));
 }
 
 // POST /api/admin/contract/save    { id, ...fields } → saves the draft (customers don't see it yet)
@@ -243,8 +271,31 @@ const adminSaveContract = (publish) => async (req, res) => {
 
   const result = saveContract(Number(body.id), data, admin.id, { publish });
   if (result.error) return send(res, result.status, { error: result.error, errors: result.errors });
+
+  const notes = [...result.changes];
+  if (result.unchanged) notes.push(`Text same as version ${result.unchanged}, so no new version`);
+  logActivity(admin, result.published ? "version_published" : "draft_saved", {
+    details:
+      `"${data.title}"${result.published ? ` version ${result.published}` : ""}` +
+      (notes.length ? ` · ${notes.join(" · ")}` : result.published ? "" : " · No changes"),
+    contractId: Number(body.id),
+    ...origin(req),
+  });
   send(res, 200, { ...contractDetail(Number(body.id)), published: result.published, unchanged: result.unchanged ?? null });
 };
+
+// GET /api/admin/activity?role=customer|admin|unknown&action=login&q=text&before=<id>
+//   → one page of the activity log, newest first (see server/activity.js).
+function adminActivity(req, res) {
+  if (!requireAdmin(req, res)) return;
+  const p = new URL(req.url, "http://localhost").searchParams;
+  send(res, 200, activityPage({
+    role: p.get("role") || "",
+    action: p.get("action") || "",
+    search: p.get("q") || "",
+    before: Number(p.get("before")) || 0,
+  }));
+}
 
 const routes = {
   "POST /api/login": login,
@@ -257,6 +308,7 @@ const routes = {
   "GET /api/admin/contract": adminGetContract,
   "POST /api/admin/contract/save": adminSaveContract(false),
   "POST /api/admin/contract/publish": adminSaveContract(true),
+  "GET /api/admin/activity": adminActivity,
 };
 
 export async function apiMiddleware(req, res, next) {

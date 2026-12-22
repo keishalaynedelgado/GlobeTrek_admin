@@ -5,6 +5,7 @@
 //
 // The person must already have an account on the booking site. Access changes on their next page load.
 import { q } from "./db.js";
+import { logActivity } from "./activity.js";
 
 const args = process.argv.slice(2);
 const remove = args.includes("--remove");
@@ -22,6 +23,10 @@ if (!user) {
 }
 
 q.setAdmin.run(remove ? 0 : 1, user.id);
+logActivity(user, remove ? "admin_removed" : "admin_granted", {
+  role: "admin",
+  details: `${remove ? "Removed" : "Granted"} from the command line (npm run admin)`,
+});
 console.log(
   remove
     ? `${user.first_name} ${user.last_name} <${user.email}> is no longer an admin.`

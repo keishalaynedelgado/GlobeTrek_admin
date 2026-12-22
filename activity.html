@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activity Log — GlobeTrek Admin</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/assets/favicon.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand" aria-label="GlobeTrek Admin home">
+      <img src="/assets/logo-horizontal.png" alt="GlobeTrek Booking" width="710" height="200" />
+      <span class="brand-tag">Admin</span>
+    </a>
+    <nav class="topnav" aria-label="Admin">
+      <a href="/">Contracts</a>
+      <a href="/activity.html" aria-current="page">Activity</a>
+    </nav>
+    <div class="topbar-user" id="topbar-user" hidden>
+      <span data-admin-name></span>
+      <button type="button" class="btn-secondary btn-small" data-logout>Log Out</button>
+    </div>
+  </header>
+
+  <!-- What customers and admins did in this app (js/activity.js) -->
+  <main class="page">
+    <header class="page-top">
+      <div>
+        <p class="kicker">Admin</p>
+        <h1>Activity Log</h1>
+        <p class="lead">Customer and admin activity: log ins, contract acceptances, contract edits and publishing, and admin access changes. Newest first.</p>
+      </div>
+    </header>
+
+    <!-- Loading / not an admin / server down -->
+    <div class="message" id="activity-message" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Loading activity…</p>
+    </div>
+
+    <section class="activity" id="activity" hidden>
+      <form class="activity-tools" id="activity-filters" role="search">
+        <div class="segmented" role="group" aria-label="Whose activity">
+          <button type="button" data-role="" aria-pressed="true">All <span data-count=""></span></button>
+          <button type="button" data-role="customer" aria-pressed="false">Customers <span data-count="customer"></span></button>
+          <button type="button" data-role="admin" aria-pressed="false">Admins <span data-count="admin"></span></button>
+          <button type="button" data-role="unknown" aria-pressed="false">Unknown accounts <span data-count="unknown"></span></button>
+        </div>
+        <div class="field">
+          <label for="a-action">Action</label>
+          <select id="a-action" name="action">
+            <option value="">All actions</option>
+          </select>
+        </div>
+        <div class="field grow">
+          <label for="a-search">Search</label>
+          <input id="a-search" name="q" type="search" placeholder="Name, email, booking reference, contract or IP" />
+        </div>
+        <button type="button" class="btn-secondary" id="refresh">Refresh</button>
+      </form>
+
+      <p class="form-error" id="activity-error" role="alert"></p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th scope="col">Date &amp; time</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Details</th><th scope="col">From</th></tr>
+          </thead>
+          <tbody id="activity-rows"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-secondary" id="load-more" hidden>Show older activity</button>
+      </div>
+      <p class="help">The log can't be edited or deleted. It records what happens in this admin app and on its customer contract page; log ins on the booking site itself aren't included.</p>
+    </section>
+  </main>
+
+  <script type="module" src="/js/activity.js"></script>
+</body>
+</html>

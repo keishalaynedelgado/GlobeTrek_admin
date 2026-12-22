@@ -1,6 +1,6 @@
 // The admin app's view of the booking site's SQLite database (node:sqlite, Node 22.5+).
 // The booking site owns users, sessions, bookings and messages; this file only adds the
-// contract tables and the users.is_admin flag, and never changes the booking tables otherwise.
+// contract tables, the activity log and the users.is_admin flag, and never changes the booking tables otherwise.
 import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { DB_PATH } from "./config.js";
@@ -86,6 +86,32 @@ db.exec(`
     BEGIN SELECT RAISE(ABORT, 'Contract acceptances cannot be changed'); END;
   CREATE TRIGGER IF NOT EXISTS contract_acceptances_no_delete BEFORE DELETE ON contract_acceptances
     BEGIN SELECT RAISE(ABORT, 'Contract acceptances cannot be deleted'); END;
+
+  -- Activity log: what customers and admins did in this app (logins, acceptances, contract
+  -- edits, admin access changes). Names and emails are copied in at the time, and user_id has
+  -- no foreign key, so a row stays readable (and the booking site can still delete accounts).
+  CREATE TABLE IF NOT EXISTS activity_log (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at        TEXT    NOT NULL DEFAULT (datetime('now')),
+    role              TEXT    NOT NULL CHECK (role IN ('customer', 'admin', 'unknown')),
+    action            TEXT    NOT NULL,
+    user_id           INTEGER,
+    user_name         TEXT,
+    user_email        TEXT,
+    details           TEXT    NOT NULL DEFAULT '',
+    contract_id       INTEGER,
+    booking_reference TEXT,
+    ip_address        TEXT,
+    user_agent        TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_activity_role ON activity_log(role, id);
+  CREATE INDEX IF NOT EXISTS idx_activity_user ON activity_log(user_id, id);
+
+  -- The log is append-only.
+  CREATE TRIGGER IF NOT EXISTS activity_log_no_update BEFORE UPDATE ON activity_log
+    BEGIN SELECT RAISE(ABORT, 'Activity log entries cannot be changed'); END;
+  CREATE TRIGGER IF NOT EXISTS activity_log_no_delete BEFORE DELETE ON activity_log
+    BEGIN SELECT RAISE(ABORT, 'Activity log entries cannot be deleted'); END;
 `);
 
 // Admins can manage contracts. Grant with: npm run admin -- <email>
@@ -197,4 +223,26 @@ export const q = {
     FROM contract_acceptances a JOIN users u ON u.id = a.user_id
     WHERE a.contract_id = ? ORDER BY a.accepted_at DESC, a.id DESC
   `),
+
+  /* ---------- activity log ---------- */
+  insertActivity: db.prepare(`
+    INSERT INTO activity_log
+      (role, action, user_id, user_name, user_email, details, contract_id, booking_reference, ip_address, user_agent)
+    VALUES (:role, :action, :userId, :userName, :userEmail, :details, :contractId, :ref, :ip, :userAgent)
+  `),
+  // Newest first, one page at a time (before = the last id already shown, or 0 for the first page).
+  // role / action / search are optional: pass '' to skip that filter.
+  activityPage: db.prepare(`
+    SELECT * FROM activity_log
+    WHERE (:before = 0 OR id < :before)
+      AND (:role = '' OR role = :role)
+      AND (:action = '' OR action = :action)
+      AND (:search = '' OR instr(lower(
+            coalesce(user_name, '') || ' ' || coalesce(user_email, '') || ' ' ||
+            coalesce(booking_reference, '') || ' ' || details || ' ' || coalesce(ip_address, '')
+          ), :search) > 0)
+    ORDER BY id DESC
+    LIMIT :limit
+  `),
+  activityCounts: db.prepare("SELECT role, COUNT(*) AS n FROM activity_log GROUP BY role"),
 };

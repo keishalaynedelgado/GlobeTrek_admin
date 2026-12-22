@@ -4,6 +4,7 @@ Contract management for the GlobeTrek booking site, kept in its own project, sep
 
 - **Contract Management** (`/`, admins only): write the travel contracts customers accept for their bookings, publish new versions, and see who has accepted.
 - **Your Travel Contracts** (`/contract.html`, customers): customers read the contracts for their bookings and accept them.
+- **Activity Log** (`/activity.html`, admins only): what customers and admins did in this app, newest first.
 
 This app has its own server, but **no database of its own**. It opens the booking site's SQLite file, which holds the accounts and bookings, and keeps its contract tables in that same file. Customers and admins log in with their booking-site accounts. Package names come from the booking site's `js/booking-data.js`.
 
@@ -72,10 +73,23 @@ The booking site doesn't need to be running for this app to work, only its datab
 
 When a customer accepts, a note also appears in their notification bell on the booking site.
 
+## Activity Log
+
+Open **Activity** in the top bar. It lists, newest first:
+
+- **Customers:** log ins, failed log ins, log outs, and each contract they accept (contract, version and booking).
+- **Admins:** log ins, failed log ins, log outs, creating a contract, saving changes (what changed: title, terms, status, "applies to"), publishing a version, and admin access granted or removed with `npm run admin`.
+- **Unknown accounts:** failed log ins with an email that has no account. This filter only appears once there is one.
+
+Each entry shows the date and time, the person (name, email, customer ID), the action, details, and the IP address and browser. Filter by who, by action, or search by name, email, booking reference, contract title or IP. 50 entries load at a time; **Show older activity** loads more.
+
+The log is append-only: the database refuses any change to, or deletion of, its entries (`activity_log` in `server/db.js`). Names and emails are copied in when each entry is written, so entries stay readable if an account changes later. Only this app's activity is logged; log ins on the booking site itself aren't.
+
 ## Project layout
 
 ```
 index.html          Contract Management (admins)
+activity.html       Activity Log (admins)
 contract.html       Your Travel Contracts (customers)
 login.html          Log in (admins, or customers coming from contract.html)
 css/
@@ -83,6 +97,7 @@ css/
   contract.css        Customer contract page
 js/
   contracts.js        Contract Management page
+  activity.js         Activity Log page
   contract.js         Customer contract page
   login.js            Log in
   api.js              API calls, current user, log out
@@ -90,7 +105,8 @@ js/
   format.js           Dates
   contract-text.js    Formats contract text (headings, bullets, numbered lists)
 server/
-  api.js              /api routes: log in/out, customer contracts, admin contracts
+  api.js              /api routes: log in/out, customer contracts, admin contracts, activity log
+  activity.js         Activity log: writing entries and reading them page by page
   contracts.js        Contract rules: who a contract covers, versions, acceptances
   db.js               Opens the booking site's database, adds the contract tables
   config.js           Where the booking site and its database are

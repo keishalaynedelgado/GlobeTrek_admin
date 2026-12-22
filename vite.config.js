@@ -25,6 +25,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         contracts: page("./index.html"),
+        activity: page("./activity.html"),
         login: page("./login.html"),
         customerContracts: page("./contract.html"),
       },

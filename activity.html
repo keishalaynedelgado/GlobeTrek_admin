@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Activity Log — GlobeTrek Admin</title>
+  <title>Admin Activity — GlobeTrek Admin</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="/assets/favicon.png" type="image/png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,13 +28,13 @@
     </div>
   </header>
 
-  <!-- What customers and admins did in this app (js/activity.js) -->
+  <!-- What admins did in this app (js/activity.js) -->
   <main class="page">
     <header class="page-top">
       <div>
         <p class="kicker">Admin</p>
-        <h1>Activity Log</h1>
-        <p class="lead">Customer and admin activity: log ins, contract acceptances, contract edits and publishing, and admin access changes. Newest first.</p>
+        <h1>Admin Activity</h1>
+        <p class="lead">What admins did: log ins, contract edits and publishing, payment decisions, and admin access changes. Newest first.</p>
       </div>
     </header>
 
@@ -46,12 +46,6 @@
 
     <section class="activity" id="activity" hidden>
       <form class="activity-tools" id="activity-filters" role="search">
-        <div class="segmented" role="group" aria-label="Whose activity">
-          <button type="button" data-role="" aria-pressed="true">All <span data-count=""></span></button>
-          <button type="button" data-role="customer" aria-pressed="false">Customers <span data-count="customer"></span></button>
-          <button type="button" data-role="admin" aria-pressed="false">Admins <span data-count="admin"></span></button>
-          <button type="button" data-role="unknown" aria-pressed="false">Unknown accounts <span data-count="unknown"></span></button>
-        </div>
         <div class="field">
           <label for="a-action">Action</label>
           <select id="a-action" name="action">
@@ -60,7 +54,7 @@
         </div>
         <div class="field grow">
           <label for="a-search">Search</label>
-          <input id="a-search" name="q" type="search" placeholder="Name, email, booking reference, contract or IP" />
+          <input id="a-search" name="q" type="search" placeholder="Admin name, email, booking reference, contract or IP" />
         </div>
         <button type="button" class="btn-secondary" id="refresh">Refresh</button>
       </form>
@@ -77,7 +71,7 @@
       <div class="actions">
         <button type="button" class="btn-secondary" id="load-more" hidden>Show older activity</button>
       </div>
-      <p class="help">The log can't be edited or deleted. It records what happens in this admin app and on its customer contract page; log ins on the booking site itself aren't included.</p>
+      <p class="help"><span id="activity-total"></span> The log can't be edited or deleted. Customer activity isn't listed here: see each contract's Acceptances tab and the Payments page.</p>
     </section>
   </main>
 

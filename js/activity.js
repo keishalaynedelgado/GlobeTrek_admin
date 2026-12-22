@@ -1,6 +1,6 @@
-// Activity Log (activity.html): what customers and admins did, newest first.
-// Filter by who (customers / admins / unknown accounts), by action, or search; "Show older
-// activity" loads the next page. Data comes from GET /api/admin/activity (server/activity.js).
+// Admin Activity (activity.html): what admins did, newest first.
+// Filter by action or search; "Show older activity" loads the next page.
+// Data comes from GET /api/admin/activity (server/activity.js).
 import { api, currentUser, goToLogin, showAdminBar } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
@@ -13,15 +13,9 @@ const rows = $("activity-rows");
 const moreBtn = $("load-more");
 const errorLine = $("activity-error");
 
-const ROLE = {
-  customer: ["Customer", "accepted"],
-  admin: ["Admin", "outdated"],
-  unknown: ["Unknown account", "archived"],
-};
 // Actions that went wrong get a warning colour.
 const WARN = new Set(["login_failed", "admin_removed", "payment_rejected"]);
 
-let role = "";
 let lastId = 0; // id of the oldest row shown, for "Show older activity"
 let loading = 0; // bumps on each new search, so a slow older response can't overwrite a newer one
 
@@ -74,8 +68,6 @@ function showMessage(title, text) {
 /* ---------- table ---------- */
 function row(e) {
   const tr = el("tr");
-  const [roleLabel, roleKind] = ROLE[e.role] ?? [e.role, "archived"];
-
   const who = e.name ? el("strong", null, e.name) : el("strong", null, e.email || "—");
   const whoMeta = el("small", null, [e.name ? e.email : null, e.userId ? `ID #${e.userId}` : null].filter(Boolean).join(" · "));
 
@@ -90,7 +82,7 @@ function row(e) {
 
   tr.append(
     cell(dateTime(e.at)),
-    cell(who, whoMeta.textContent ? whoMeta : null, el("span", `pill pill--${roleKind}`, roleLabel)),
+    cell(who, whoMeta.textContent ? whoMeta : null),
     cell(action),
     cell(e.details || "—", links ? el("small", null, links) : null),
     cell(e.ip || (e.userAgent ? "" : "Command line"), from.textContent ? from : null)
@@ -106,22 +98,14 @@ function emptyRow(text) {
   return tr;
 }
 
-function renderCounts(counts) {
-  const total = counts.customer + counts.admin + counts.unknown;
-  document.querySelectorAll("[data-count]").forEach((span) => {
-    const n = span.dataset.count ? counts[span.dataset.count] : total;
-    span.textContent = `(${n.toLocaleString("en-US")})`;
-  });
-  // Hide "Unknown accounts" until someone tries to log in with an email that has no account.
-  document.querySelector('[data-role="unknown"]').hidden = !counts.unknown && role !== "unknown";
-}
+const renderTotal = (total) =>
+  ($("activity-total").textContent = `${total.toLocaleString("en-US")} ${total === 1 ? "entry" : "entries"} in all.`);
 
 /* ---------- loading ---------- */
 /** Loads the first page (more = false) or the next older page (more = true). */
 async function load(more = false) {
   const ticket = more ? loading : ++loading;
   const params = new URLSearchParams();
-  if (role) params.set("role", role);
   if (actionSelect.value) params.set("action", actionSelect.value);
   if (searchBox.value.trim()) params.set("q", searchBox.value.trim());
   if (more) params.set("before", String(lastId));
@@ -144,12 +128,12 @@ async function load(more = false) {
   if (actionSelect.options.length === 1) {
     for (const a of body.actions) actionSelect.append(new Option(a.label, a.id));
   }
-  renderCounts(body.counts);
+  renderTotal(body.total);
 
   if (!more) rows.replaceChildren();
   for (const e of body.entries) rows.append(row(e));
   if (!rows.children.length) {
-    const filtered = role || actionSelect.value || searchBox.value.trim();
+    const filtered = actionSelect.value || searchBox.value.trim();
     rows.append(emptyRow(filtered ? "No activity matches these filters." : "No activity recorded yet."));
   }
   if (body.entries.length) lastId = body.entries[body.entries.length - 1].id;
@@ -157,13 +141,6 @@ async function load(more = false) {
   return true;
 }
 
-document.querySelectorAll("[data-role]").forEach((btn) =>
-  btn.addEventListener("click", () => {
-    role = btn.dataset.role;
-    document.querySelectorAll("[data-role]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-    load();
-  })
-);
 actionSelect.addEventListener("change", () => load());
 
 let searchTimer = 0;

@@ -156,17 +156,14 @@ async function login(req, res) {
   if (!user || !ok) {
     hit(ipKey);
     hit(emailKey);
-    logActivity(user ?? null, "login_failed", {
-      email,
-      details: user ? "Wrong password" : "No account uses this email",
-      ...origin(req),
-    });
+    // The activity log is for admins: only failed log ins to admin accounts are recorded.
+    if (user?.is_admin) logActivity(user, "login_failed", { details: "Wrong password", ...origin(req) });
     return send(res, 401, { error: "Incorrect email or password." });
   }
   hits.delete(emailKey);
 
   q.touchLogin.run(user.id);
-  logActivity(user, "login", origin(req));
+  if (user.is_admin) logActivity(user, "login", origin(req));
   const token = randomBytes(32).toString("base64url");
   q.insertSession.run(sha256(token), user.id, `+${SESSION_SECONDS} seconds`);
   setCookie(res, token, SESSION_SECONDS, isSecure(req));
@@ -177,7 +174,7 @@ function logout(req, res) {
   const token = readToken(req);
   if (token) {
     const user = q.sessionUser.get(sha256(token));
-    if (user) logActivity(user, "logout", origin(req));
+    if (user?.is_admin) logActivity(user, "logout", origin(req));
     q.deleteSession.run(sha256(token));
   }
   setCookie(res, "", 0, isSecure(req));
@@ -211,16 +208,6 @@ async function acceptMyContract(req, res) {
   const result = acceptContract(user, b, Number(body.contractId), Number(body.version), origin(req));
   const booking = bookingContracts(b);
   if (result.error) return send(res, result.status, { error: result.error, booking });
-  if (result.created) {
-    // Accepting is always a customer action, even when the account is also an admin.
-    logActivity(user, "contract_accepted", {
-      role: "customer",
-      details: `"${result.title}" version ${result.version} for booking ${b.reference}`,
-      contractId: Number(body.contractId),
-      ref: b.reference,
-      ...origin(req),
-    });
-  }
   send(res, result.created ? 201 : 200, { booking });
 }
 
@@ -286,13 +273,12 @@ const adminSaveContract = (publish) => async (req, res) => {
   send(res, 200, { ...contractDetail(Number(body.id)), published: result.published, unchanged: result.unchanged ?? null });
 };
 
-// GET /api/admin/activity?role=customer|admin|unknown&action=login&q=text&before=<id>
-//   → one page of the activity log, newest first (see server/activity.js).
+// GET /api/admin/activity?action=login&q=text&before=<id>
+//   → one page of the admin activity log, newest first (see server/activity.js).
 function adminActivity(req, res) {
   if (!requireAdmin(req, res)) return;
   const p = new URL(req.url, "http://localhost").searchParams;
   send(res, 200, activityPage({
-    role: p.get("role") || "",
     action: p.get("action") || "",
     search: p.get("q") || "",
     before: Number(p.get("before")) || 0,

@@ -5,7 +5,7 @@ Contract management for the GlobeTrek booking site, kept in its own project, sep
 - **Contract Management** (`/`, admins only): write the travel contracts customers accept for their bookings, publish new versions, and see who has accepted.
 - **Your Travel Contracts** (`/contract.html`, customers): customers read the contracts for their bookings and accept them.
 - **Payments** (`/payments.html`, admins only): payment records from the booking site. Accept a payment to take it off the booking's balance, or reject it with a message to the customer.
-- **Activity Log** (`/activity.html`, admins only): what customers and admins did in this app, newest first.
+- **Admin Activity** (`/activity.html`, admins only): what admins did in this app, newest first.
 
 This app has its own server, but **no database of its own**. It opens the booking site's SQLite file, which holds the accounts, bookings and payment records, and keeps its contract tables in that same file. Customers and admins log in with their booking-site accounts. Package names come from the booking site's `js/booking-data.js`.
 
@@ -84,7 +84,7 @@ Open **Payments** in the top bar. Every payment a customer makes on the booking 
   - marks the payment accepted, with your name and the time;
   - takes the amount off the booking's balance (`paid_cents`). The booking becomes *downpayment paid* or, once nothing is left, *paid*;
   - posts "Payment confirmed" to the customer's notification bell. They can pay the balance once their downpayment is accepted;
-  - adds an entry to the Activity Log.
+  - adds an entry to Admin Activity.
 - **Reject** asks for a message to the customer. Pick a common reason to fill it in, then edit it if needed, or write your own (5–500 characters):
   - *Payment not received:* "We haven't received this payment in our account yet. Please check with your bank or payment provider that it went through, then try paying again."
   - *Declined or reversed:* "Your bank or payment provider declined or reversed this payment. Please try again, or use a different card or payment method."
@@ -96,24 +96,22 @@ Open **Payments** in the top bar. Every payment a customer makes on the booking 
 
 On the booking site, a customer whose payment is pending sees "Payment being confirmed" in their bell and on the balance page instead of a Pay button. Bookings made before payment records existed got accepted records for what they had already paid, shown as "Recorded before payment review".
 
-## Activity Log
+## Admin Activity
 
-Open **Activity** in the top bar. It lists, newest first:
+Open **Activity** in the top bar. It lists what admins did, newest first: log ins, failed log ins and log outs; accepting or rejecting a payment (with the message); creating a contract, saving changes (what changed: title, terms, status, "applies to") and publishing a version; and admin access granted or removed with `npm run admin`.
 
-- **Customers:** log ins, failed log ins, log outs, and each contract they accept (contract, version and booking).
-- **Admins:** log ins, failed log ins, log outs, accepting or rejecting a payment (with the message), creating a contract, saving changes (what changed: title, terms, status, "applies to"), publishing a version, and admin access granted or removed with `npm run admin`.
-- **Unknown accounts:** failed log ins with an email that has no account. This filter only appears once there is one.
+Each entry shows the date and time, the admin (name, email, ID), the action, details, and the IP address and browser. Filter by action, or search by name, email, booking reference, contract title or IP. 50 entries load at a time; **Show older activity** loads more.
 
-Each entry shows the date and time, the person (name, email, customer ID), the action, details, and the IP address and browser. Filter by who, by action, or search by name, email, booking reference, contract title or IP. 50 entries load at a time; **Show older activity** loads more.
+Customer activity isn't logged here: contract acceptances are on each contract's **Acceptances** tab, and payments on the **Payments** page.
 
-The log is append-only: the database refuses any change to, or deletion of, its entries (`activity_log` in `server/db.js`). Names and emails are copied in when each entry is written, so entries stay readable if an account changes later. Only this app's activity is logged; log ins on the booking site itself aren't.
+The log is append-only: the database refuses any change to, or deletion of, its entries (`activity_log` in `server/db.js`). Names and emails are copied in when each entry is written, so entries stay readable if an account changes later. Customer entries written by an earlier version are kept in the database but not shown.
 
 ## Project layout
 
 ```
 index.html          Contract Management (admins)
 payments.html       Payments (admins)
-activity.html       Activity Log (admins)
+activity.html       Admin Activity (admins)
 contract.html       Your Travel Contracts (customers)
 login.html          Log in (admins, or customers coming from contract.html)
 css/
@@ -122,7 +120,7 @@ css/
 js/
   contracts.js        Contract Management page
   payments.js         Payments page
-  activity.js         Activity Log page
+  activity.js         Admin Activity page
   contract.js         Customer contract page
   login.js            Log in
   api.js              API calls, current user, log out
@@ -132,7 +130,7 @@ js/
 server/
   api.js              /api routes: log in/out, customer contracts, admin contracts, payments, activity log
   payments.js         Payment records and accepting them
-  activity.js         Activity log: writing entries and reading them page by page
+  activity.js         Admin activity log: writing entries and reading them page by page
   contracts.js        Contract rules: who a contract covers, versions, acceptances
   db.js               Opens the booking site's database, adds the contract tables
   config.js           Where the booking site and its database are

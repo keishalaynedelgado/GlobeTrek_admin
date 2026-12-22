@@ -24,7 +24,6 @@ if (!user) {
 
 q.setAdmin.run(remove ? 0 : 1, user.id);
 logActivity(user, remove ? "admin_removed" : "admin_granted", {
-  role: "admin",
   details: `${remove ? "Removed" : "Granted"} from the command line (npm run admin)`,
 });
 console.log(

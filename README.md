@@ -81,7 +81,8 @@ Open **Destinations** in the top bar. The left list shows every country. The six
 
 **Add a country** with **+ New Country**. Everything is required except the photo label:
 
-- **Country** and **Region** (for example *Thailand*, *Asia*). Names must be unique.
+- **Country**: picked from a list of 212 countries and popular territories (A to Z; type the first letters to jump). Choosing one fills in its usual region. Countries already on the page, built-in or added, are greyed out (*South Korea* counts as the built-in *Korea*).
+- **Region**: picked from a list of world regions, grouped by continent: a whole continent (*All of Asia*, shown as *Asia*) or a part of it (*Southeast Asia*). It shows as the red badge on the country's city cards. Both lists are in `js/regions.js`.
 - **Card text**: the short line on the country's card on Tour Packages.
 - **Photo**: used on the card, at the top of the country page and on cities without their own photo. JPEG, PNG or WebP. It's resized to 1600 pixels wide in the browser before upload. To change it, choose another; it can't be left empty.
 - **Photo label** (optional): the red badge on the card, such as *New* or *Hot Deal*.
@@ -152,6 +153,7 @@ css/
 js/
   contracts.js        Contract Management page
   destinations.js     Destinations page (countries, cities, departures, photos)
+  regions.js          World regions and countries for the dropdowns (also checked by the server)
   payments.js         Payments page
   activity.js         Admin Activity page
   contract.js         Customer contract page

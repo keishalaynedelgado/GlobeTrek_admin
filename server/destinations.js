@@ -5,6 +5,7 @@
 // booking site at once. A new city can also be added to a built-in country.
 import { db, q } from "./db.js";
 import { COUNTRIES, TOURS, catalog, findCountry, findTour } from "./config.js";
+import { COUNTRY_NAMES, REGIONS, countryKey } from "../js/regions.js";
 
 const LIMITS = { name: 60, region: 40, blurb: 300, tag: 20, itineraryLines: 31, itineraryLine: 300, slots: 60, seats: 500, price: 100_000, nights: 30 };
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
@@ -96,10 +97,6 @@ export function saveCountry(body) {
   const region = str(body.region);
   const blurb = str(body.blurb);
   const tag = str(body.tag);
-  if (name.length < 2) errors.name = "Enter the country's name.";
-  else if (name.length > LIMITS.name) errors.name = `Keep the name under ${LIMITS.name} characters.`;
-  if (!region) errors.region = "Enter the region, for example Asia.";
-  else if (region.length > LIMITS.region) errors.region = `Keep the region under ${LIMITS.region} characters.`;
   if (!blurb) errors.blurb = "Enter the card text customers see on Tour Packages.";
   else if (blurb.length > LIMITS.blurb) errors.blurb = `Keep the card text under ${LIMITS.blurb} characters.`;
   if (tag.length > LIMITS.tag) errors.tag = `Keep the label under ${LIMITS.tag} characters.`;
@@ -110,8 +107,16 @@ export function saveCountry(body) {
       ? { status: 403, error: "Built-in countries are edited in the booking site's code (js/booking-data.js)." }
       : { status: 404, error: "That country no longer exists." };
   }
-  const sameName = Object.values(COUNTRIES).find((c) => c.name.toLowerCase() === name.toLowerCase() && c.id !== existing?.id);
-  if (sameName) errors.name = `${sameName.name} is already on the list.`;
+  // A country from the list, or the name it already has (saved before the list existed).
+  if (!name) errors.name = "Choose a country.";
+  else if (!COUNTRY_NAMES.includes(name) && name !== existing?.name) errors.name = "Choose a country from the list.";
+  else if (name.length > LIMITS.name) errors.name = `Keep the name under ${LIMITS.name} characters.`;
+  // A region from the list, or the one the country already has (saved before the list existed).
+  if (!region) errors.region = "Choose a region.";
+  else if (!REGIONS.includes(region) && region !== existing?.region) errors.region = "Choose a region from the list.";
+  else if (region.length > LIMITS.region) errors.region = `Keep the region under ${LIMITS.region} characters.`;
+  const sameName = Object.values(COUNTRIES).find((c) => countryKey(c.name) === countryKey(name) && c.id !== existing?.id);
+  if (sameName && !errors.name) errors.name = `${sameName.name} is already on the list.`;
   // A photo is required: a new one, or the one the country already has.
   const keepsPhoto = body.image === undefined && existing?.image_id;
   if (!keepsPhoto && (body.image === undefined || body.image === null || body.image === "")) errors.image = "Add a photo of the country.";

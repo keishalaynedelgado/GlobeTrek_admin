@@ -896,6 +896,9 @@ textarea {
 .row--3 {
   grid-template-columns: minmax(0, 1fr) 190px 150px;
 }
+.row--wide-side {
+  grid-template-columns: minmax(0, 1fr) 250px;
+}
 /* Photo picker: a drop zone with a thumbnail, a hint and the buttons. */
 .photo-pick {
   display: flex;
@@ -1146,7 +1149,8 @@ textarea {
     flex: 1 1 100%;
   }
   .row,
-  .row--3 {
+  .row--3,
+  .row--wide-side {
     grid-template-columns: 1fr;
   }
   .photo-pick {

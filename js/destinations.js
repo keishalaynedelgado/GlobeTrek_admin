@@ -3,6 +3,7 @@
 // Data: GET /api/admin/destinations and the POST routes beside it (server/destinations.js).
 import { api, currentUser, goToLogin, showAdminBar } from "./api.js";
 import { fieldError, showErrors, wireFieldErrors } from "./forms.js";
+import { COUNTRY_NAMES, REGION_GROUPS, REGIONS, countryKey, regionOf } from "./regions.js";
 
 const $ = (id) => document.getElementById(id);
 const messageBox = $("dest-message");
@@ -183,10 +184,54 @@ function renderList() {
   }
 }
 
+/* ---------- region dropdown ---------- */
+for (const { continent, regions } of REGION_GROUPS) {
+  const group = document.createElement("optgroup");
+  group.label = continent;
+  for (const r of regions) group.append(new Option(r === continent ? `All of ${r}` : r, r));
+  cf.region.append(group);
+}
+
+/** Selects a value in a dropdown, adding it first if it isn't in the list (saved before the list existed). */
+function selectValue(select, value, known) {
+  select.querySelector("[data-legacy]")?.remove();
+  if (value && !known.includes(value)) {
+    const opt = new Option(value, value);
+    opt.dataset.legacy = "";
+    select.options[0].after(opt);
+  }
+  select.value = value;
+}
+const setRegion = (value) => selectValue(cf.region, value, REGIONS);
+
+/* ---------- country dropdown ---------- */
+for (const name of COUNTRY_NAMES) cf.name.append(new Option(name, name));
+
+/** Selects the country, and marks the ones already on the list (other than this one). */
+function setCountry(value) {
+  const taken = new Map(countries.filter((c) => c.id !== current?.id).map((c) => [countryKey(c.name), c]));
+  for (const opt of cf.name.querySelectorAll("option:not([data-legacy])")) {
+    if (!opt.value) continue;
+    const other = taken.get(countryKey(opt.value));
+    opt.disabled = Boolean(other);
+    opt.text = other ? `${opt.value} (${other.builtIn ? "built in" : "already added"})` : opt.value;
+  }
+  selectValue(cf.name, value, COUNTRY_NAMES);
+}
+
+// Choosing a country fills in its usual region.
+cf.name.addEventListener("change", () => {
+  const region = regionOf(cf.name.value);
+  if (region) {
+    setRegion(region);
+    fieldError(countryForm, "region", "");
+  }
+});
+
 /* ---------- country editor ---------- */
 function fillCountry(c) {
-  cf.name.value = c?.name ?? "";
-  cf.region.value = c?.region ?? "";
+  setCountry(c?.name ?? "");
+  setRegion(c?.region ?? "");
   cf.blurb.value = c?.blurb ?? "";
   cf.tag.value = c?.tag ?? "";
   cf.visible.checked = c?.visible ?? true;
@@ -299,8 +344,8 @@ countryForm.addEventListener("submit", async (e) => {
     image: countryPhoto.value(),
   };
   const missing = {};
-  if (!data.name.trim()) missing.name = "Enter the country's name.";
-  if (!data.region.trim()) missing.region = "Enter the region, for example Asia.";
+  if (!data.name) missing.name = "Choose a country.";
+  if (!data.region) missing.region = "Choose a region.";
   if (!data.blurb.trim()) missing.blurb = "Enter the card text customers see on Tour Packages.";
   if (!countryPhoto.has()) missing.image = "Add a photo of the country.";
   if (Object.keys(missing).length) {

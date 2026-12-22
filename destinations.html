@@ -66,15 +66,20 @@
 
         <!-- An added country -->
         <form class="panel" id="country-form" novalidate>
-          <div class="row">
+          <div class="row row--wide-side">
             <div class="field grow">
               <label for="c-name">Country</label>
-              <input id="c-name" name="name" maxlength="60" placeholder="e.g. Thailand" required />
+              <select id="c-name" name="name" required>
+                <option value="">Choose a country</option>
+              </select>
+              <span class="help">Choosing a country fills in its region. Type the first letters to jump to it.</span>
               <span class="field-error" data-error-for="name"></span>
             </div>
             <div class="field">
               <label for="c-region">Region</label>
-              <input id="c-region" name="region" maxlength="40" placeholder="e.g. Asia" required />
+              <select id="c-region" name="region" required>
+                <option value="">Choose a region</option>
+              </select>
               <span class="field-error" data-error-for="region"></span>
             </div>
           </div>
@@ -84,7 +89,7 @@
             <span class="help">Shown on the country's card on Tour Packages.</span>
             <span class="field-error" data-error-for="blurb"></span>
           </div>
-          <div class="row">
+          <div class="row row--wide-side">
             <div class="field grow">
               <label for="c-photo">Photo</label>
               <div class="photo-pick" data-photo="country">

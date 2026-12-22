@@ -20,6 +20,11 @@ export const ACTIONS = {
   country_deleted: "Deleted a country",
   tour_saved: "Saved a city",
   tour_deleted: "Deleted a city",
+  faq_saved: "Saved an FAQ question",
+  faq_deleted: "Deleted an FAQ question",
+  faq_topic_saved: "Saved an FAQ topic",
+  faq_topic_deleted: "Deleted an FAQ topic",
+  faq_reordered: "Reordered the FAQ",
   admin_granted: "Admin access granted",
   admin_removed: "Admin access removed",
 };

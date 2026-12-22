@@ -1137,6 +1137,18 @@ textarea {
     gap: 10px 18px;
     padding: 10px 16px;
   }
+  /* the menu gets its own row, and scrolls sideways if it still doesn't fit */
+  .topnav {
+    order: 3;
+    width: 100%;
+    gap: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topnav a {
+    flex: none;
+    white-space: nowrap;
+  }
   .page-top {
     flex-direction: column;
     align-items: stretch;
@@ -1159,5 +1171,125 @@ textarea {
   }
   .photo-thumb {
     width: 100%;
+  }
+}
+
+/* ---------- FAQ (faq.html) ---------- */
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.faq-flash {
+  margin: 0 0 14px;
+}
+.faq-topics {
+  display: grid;
+  gap: 18px;
+}
+.faq-topic {
+  padding: 20px 22px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+.faq-topic-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.faq-topic-head h2 {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--heading);
+}
+.faq-topic-head .state a {
+  color: var(--teal);
+  font-weight: 600;
+}
+.faq-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.move-btns {
+  display: inline-flex;
+  gap: 4px;
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid #c2d8ea;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--white);
+  cursor: pointer;
+}
+.icon-btn:hover:not(:disabled) {
+  border-color: var(--navy);
+}
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.faq-questions {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+.faq-q {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--sky-50);
+}
+.faq-q.is-hidden {
+  background: #f4f6f8;
+}
+.faq-q.is-hidden .faq-q-text {
+  opacity: 0.7;
+}
+.faq-q-text {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.faq-q-text strong {
+  color: var(--navy);
+}
+.faq-q-text span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.is-saving .faq-topics {
+  opacity: 0.7;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .page-top {
+    flex-wrap: wrap;
+  }
+  .faq-q {
+    flex-wrap: wrap;
+  }
+  .faq-q .faq-tools {
+    width: 100%;
+    justify-content: flex-end;
   }
 }

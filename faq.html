@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAQ — GlobeTrek Admin</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/assets/favicon.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand" aria-label="GlobeTrek Admin home">
+      <img src="/assets/logo-horizontal.png" alt="GlobeTrek Booking" width="710" height="200" />
+      <span class="brand-tag">Admin</span>
+    </a>
+    <nav class="topnav" aria-label="Admin">
+      <a href="/">Contracts</a>
+      <a href="/destinations.html">Destinations</a>
+      <a href="/faq.html" aria-current="page">FAQ</a>
+      <a href="/payments.html">Payments</a>
+      <a href="/activity.html">Activity</a>
+    </nav>
+    <div class="topbar-user" id="topbar-user" hidden>
+      <span data-admin-name></span>
+      <button type="button" class="btn-secondary btn-small" data-logout>Log Out</button>
+    </div>
+  </header>
+
+  <!-- The booking site's FAQ page (js/faq.js) -->
+  <main class="page">
+    <header class="page-top">
+      <div>
+        <p class="kicker">Admin</p>
+        <h1>FAQ</h1>
+        <p class="lead">The questions and answers on the booking site's FAQ page, grouped by topic. Changes show there straight away.</p>
+      </div>
+      <div class="page-actions" id="faq-actions" hidden>
+        <a class="btn-secondary" id="view-faq" target="_blank" rel="noopener">View FAQ page ↗</a>
+        <button type="button" class="btn-secondary" id="add-topic">+ New Topic</button>
+        <button type="button" class="btn-primary" id="add-question">+ Add Question</button>
+      </div>
+    </header>
+
+    <!-- Loading / not an admin / server down -->
+    <div class="message" id="faq-message" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Loading the FAQ…</p>
+    </div>
+
+    <p class="flash faq-flash" id="flash" role="status"></p>
+    <div class="faq-topics" id="faq-topics" hidden></div>
+  </main>
+
+  <!-- Add / edit a question -->
+  <dialog class="dialog" id="question-dialog" aria-labelledby="question-heading">
+    <header class="dialog-head">
+      <div>
+        <p class="kicker">FAQ</p>
+        <h2 id="question-heading">Add a question</h2>
+      </div>
+      <button type="button" class="close" data-close aria-label="Close">×</button>
+    </header>
+    <form class="panel" id="question-form" novalidate>
+      <div class="field">
+        <label for="f-topic">Topic</label>
+        <select id="f-topic" name="topicId" required></select>
+        <span class="field-error" data-error-for="topicId"></span>
+      </div>
+      <div class="field">
+        <label for="f-question">Question</label>
+        <input id="f-question" name="question" maxlength="200" placeholder="e.g. Can I pay in installments?" required />
+        <span class="field-error" data-error-for="question"></span>
+      </div>
+      <div class="field">
+        <label for="f-answer">Answer</label>
+        <textarea id="f-answer" name="answer" rows="7" maxlength="3000" placeholder="Write the answer customers will read." required></textarea>
+        <span class="help"><span id="answer-count">0</span> / 3000 characters. Leave a blank line to start a new paragraph.</span>
+        <span class="field-error" data-error-for="answer"></span>
+      </div>
+      <label class="choice"><input type="checkbox" name="visible" checked /> Show on the FAQ page</label>
+      <p class="help">Untick to save it without customers seeing it yet.</p>
+
+      <p class="form-error" data-error="form" role="alert"></p>
+      <footer class="actions">
+        <button type="button" class="btn-secondary btn-reject" id="delete-question" hidden>Delete Question</button>
+        <button type="button" class="btn-secondary" data-close>Cancel</button>
+        <button type="submit" class="btn-primary" id="save-question">Save Question</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Add / rename a topic -->
+  <dialog class="dialog dialog--small" id="topic-dialog" aria-labelledby="topic-heading">
+    <header class="dialog-head">
+      <div>
+        <p class="kicker">FAQ</p>
+        <h2 id="topic-heading">New topic</h2>
+      </div>
+      <button type="button" class="close" data-close aria-label="Close">×</button>
+    </header>
+    <form class="panel" id="topic-form" novalidate>
+      <div class="field">
+        <label for="f-topic-name">Topic name</label>
+        <input id="f-topic-name" name="name" maxlength="60" placeholder="e.g. Visas & Travel Documents" required />
+        <span class="help" id="topic-help">The heading questions are grouped under on the FAQ page.</span>
+        <span class="field-error" data-error-for="name"></span>
+      </div>
+      <p class="form-error" data-error="form" role="alert"></p>
+      <footer class="actions">
+        <button type="button" class="btn-secondary btn-reject" id="delete-topic" hidden>Delete Topic</button>
+        <button type="button" class="btn-secondary" data-close>Cancel</button>
+        <button type="submit" class="btn-primary" id="save-topic">Save Topic</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script type="module" src="/js/faq.js"></script>
+</body>
+</html>

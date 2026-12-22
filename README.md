@@ -5,6 +5,7 @@ Contract management for the GlobeTrek booking site, kept in its own project, sep
 - **Contract Management** (`/`, admins only): write the travel contracts customers accept for their bookings, publish new versions, and see who has accepted.
 - **Your Travel Contracts** (`/contract.html`, customers): customers read the contracts for their bookings and accept them.
 - **Destinations** (`/destinations.html`, admins only): the countries the agency goes to, with a photo, and the cities in each: price, nights, itinerary, departure dates and seats. They show on the booking site straight away.
+- **FAQ** (`/faq.html`, admins only): the questions and answers on the booking site's FAQ page, grouped by topic.
 - **Payments** (`/payments.html`, admins only): payment records from the booking site. Accept a payment to take it off the booking's balance, or reject it with a message to the customer.
 - **Admin Activity** (`/activity.html`, admins only): what admins did in this app, newest first.
 
@@ -106,6 +107,18 @@ Built-in countries and their cities can't be edited here (they're in the booking
 
 The data is stored in the booking site's database (`catalog_countries`, `catalog_tours`, `catalog_slots`, `catalog_images`).
 
+## FAQ
+
+Open **FAQ** in the top bar. It shows the booking site's FAQ page as topics (*Booking*, *Payment*, …), in page order, each with its questions. The first time the booking site starts with this version, it fills these in with the questions that used to be written into its `faq.html`. Changes show on the FAQ page straight away.
+
+- **+ Add Question** (at the top, or in a topic): pick the topic, write the question (up to 200 characters) and the answer (up to 3,000). Leave a blank line in the answer to start a new paragraph. Untick **Show on the FAQ page** to save it as hidden; it's listed here with a *Hidden* badge.
+- **Edit** a question to change it, move it to another topic (it goes last there), hide it, or delete it.
+- **↑ ↓** move a question within its topic, or a topic up and down the page.
+- **+ New Topic** adds a topic at the end. **Rename** changes its heading. A topic shows on the FAQ page once it has a shown question. Its link (for example `faq.html#payment`, shown under its name) stays the same when it's renamed, so the FAQ links in the booking site's footers keep working. A topic can only be deleted once it has no questions.
+- **View FAQ page** opens the booking site's FAQ page (`VITE_BOOKING_SITE_URL`, default `http://localhost:5173/`).
+
+Every change is recorded in Admin Activity. The questions are stored in the booking site's database (`faq_topics`, `faq_items`).
+
 ## Payments
 
 Open **Payments** in the top bar. Every payment a customer makes on the booking site arrives here as **Pending**: the downpayment or full payment when they book, and the balance when they pay it later. It doesn't count towards the booking until you accept it.
@@ -130,7 +143,7 @@ On the booking site, a customer whose payment is pending sees "Payment being con
 
 ## Admin Activity
 
-Open **Activity** in the top bar. It lists what admins did, newest first: log ins, failed log ins and log outs; accepting or rejecting a payment (with the message); saving or deleting a country or city; creating a contract, saving changes (what changed: title, terms, status, "applies to") and publishing a version; and admin access granted or removed with `npm run admin`.
+Open **Activity** in the top bar. It lists what admins did, newest first: log ins, failed log ins and log outs; accepting or rejecting a payment (with the message); saving or deleting a country or city; adding, changing, moving or deleting FAQ questions and topics; creating a contract, saving changes (what changed: title, terms, status, "applies to") and publishing a version; and admin access granted or removed with `npm run admin`.
 
 Each entry shows the date and time, the admin (name, email, ID), the action, details, and the IP address and browser. Filter by action, or search by name, email, booking reference, contract title or IP. 50 entries load at a time; **Show older activity** loads more.
 
@@ -143,6 +156,7 @@ The log is append-only: the database refuses any change to, or deletion of, its 
 ```
 index.html          Contract Management (admins)
 destinations.html   Destinations (admins)
+faq.html            FAQ (admins)
 payments.html       Payments (admins)
 activity.html       Admin Activity (admins)
 contract.html       Your Travel Contracts (customers)
@@ -153,6 +167,7 @@ css/
 js/
   contracts.js        Contract Management page
   destinations.js     Destinations page (countries, cities, departures, photos)
+  faq.js              FAQ page (topics and questions)
   regions.js          World regions and countries for the dropdowns (also checked by the server)
   payments.js         Payments page
   activity.js         Admin Activity page
@@ -163,8 +178,9 @@ js/
   format.js           Dates
   contract-text.js    Formats contract text (headings, bullets, numbered lists)
 server/
-  api.js              /api routes: log in/out, customer contracts, admin contracts, destinations, payments, activity log
+  api.js              /api routes: log in/out, customer contracts, admin contracts, destinations, FAQ, payments, activity log
   destinations.js     Countries and cities added by admins: checks and saving
+  faq.js              FAQ topics and questions: checks, saving and ordering
   payments.js         Payment records, accepting and rejecting them
   activity.js         Admin activity log: writing entries and reading them page by page
   contracts.js        Contract rules: who a contract covers, versions, acceptances

@@ -130,6 +130,13 @@ if (catalogTables.some((t) => !tables.has(t))) {
   );
 }
 
+// FAQ page questions: tables made by the booking site, which shows them on faq.html.
+if (!tables.has("faq_topics") || !tables.has("faq_items")) {
+  throw new Error(
+    `${DB_PATH} has no FAQ tables yet. Update the booking site and start it once (npm run dev in Travel_agency_booking), then restart this app.`
+  );
+}
+
 // Admins can manage contracts. Grant with: npm run admin -- <email>
 if (!db.prepare("PRAGMA table_info(users)").all().some((c) => c.name === "is_admin")) {
   db.exec("ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0");
@@ -316,6 +323,35 @@ export const q = {
   `),
   tourBookingCount: db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE tour_id = ?"),
   clearTourLinks: db.prepare("DELETE FROM contract_links WHERE kind = 'tour' AND target = ?"),
+
+  /* ---------- FAQ (the booking site's faq_* tables) ---------- */
+  faqTopics: db.prepare("SELECT * FROM faq_topics ORDER BY position, name"),
+  faqTopic: db.prepare("SELECT * FROM faq_topics WHERE id = ?"),
+  faqTopicByName: db.prepare("SELECT * FROM faq_topics WHERE name = ? COLLATE NOCASE"),
+  insertFaqTopic: db.prepare(
+    "INSERT INTO faq_topics (id, name, position) VALUES (:id, :name, (SELECT COALESCE(MAX(position), -1) + 1 FROM faq_topics))"
+  ),
+  renameFaqTopic: db.prepare("UPDATE faq_topics SET name = ? WHERE id = ?"),
+  deleteFaqTopic: db.prepare("DELETE FROM faq_topics WHERE id = ?"),
+  setFaqTopicPosition: db.prepare("UPDATE faq_topics SET position = ? WHERE id = ?"),
+  faqItems: db.prepare("SELECT * FROM faq_items ORDER BY position, id"),
+  faqItem: db.prepare("SELECT * FROM faq_items WHERE id = ?"),
+  faqItemIdsIn: db.prepare("SELECT id FROM faq_items WHERE topic_id = ? ORDER BY position, id"),
+  faqItemCountIn: db.prepare("SELECT COUNT(*) AS n FROM faq_items WHERE topic_id = ?"),
+  insertFaqItem: db.prepare(`
+    INSERT INTO faq_items (topic_id, question, answer, visible, position)
+    VALUES (:topicId, :question, :answer, :visible, (SELECT COALESCE(MAX(position), -1) + 1 FROM faq_items WHERE topic_id = :topicId))
+  `),
+  updateFaqItem: db.prepare(`
+    UPDATE faq_items SET topic_id = :topicId, question = :question, answer = :answer, visible = :visible, updated_at = datetime('now')
+    WHERE id = :id
+  `),
+  // Moving a question to another topic puts it last there.
+  moveFaqItemToEnd: db.prepare(
+    "UPDATE faq_items SET position = (SELECT COALESCE(MAX(position), -1) + 1 FROM faq_items WHERE topic_id = :topicId AND id != :id) WHERE id = :id"
+  ),
+  setFaqItemPosition: db.prepare("UPDATE faq_items SET position = ? WHERE id = ?"),
+  deleteFaqItem: db.prepare("DELETE FROM faq_items WHERE id = ?"),
 
   /* ---------- activity log ---------- */
   insertActivity: db.prepare(`

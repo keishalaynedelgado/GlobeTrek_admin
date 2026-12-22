@@ -12,6 +12,7 @@ import { db, q } from "./db.js";
 import { catalog } from "./config.js";
 import { BODY_LIMIT, deleteCountry, deleteTour, destinationList, saveCountry, saveTour } from "./destinations.js";
 import { activityPage, logActivity } from "./activity.js";
+import { deleteItem, deleteTopic, faqList, moveItem, moveTopic, saveItem, saveTopic } from "./faq.js";
 import { MAX_NOTE, acceptPayment, paymentList, rejectPayment } from "./payments.js";
 import {
   REF_RE,
@@ -349,6 +350,25 @@ const destinationRoute = (change, log) => async (req, res) => {
   logActivity(admin, action, { ...opts, ...origin(req) });
   send(res, 200, { ...destinationList(), saved: result });
 };
+/* ---------- admins: FAQ (faq.html) ---------- */
+// GET /api/admin/faq → every topic with all its questions, shown and hidden.
+function adminFaq(req, res) {
+  if (!requireAdmin(req, res)) return;
+  send(res, 200, faqList());
+}
+
+/** POST handlers for the FAQ: run the change, log it, reply with the new list. */
+const faqRoute = (change, log) => async (req, res) => {
+  const admin = requireAdmin(req, res);
+  if (!admin) return;
+  const result = change(await readJson(req, 40_000));
+  if (result.error) return send(res, result.status, { error: result.error, errors: result.errors });
+  const [action, details] = log(result);
+  logActivity(admin, action, { details, ...origin(req) });
+  send(res, 200, { ...faqList(), saved: result });
+};
+const quote = (s) => `“${s.length > 80 ? `${s.slice(0, 79)}…` : s}”`;
+
 // Activity entries: [action, { details }]
 const withDetails = (action, details) => [action, { details }];
 
@@ -365,6 +385,19 @@ const routes = {
   "POST /api/admin/destinations/tour/delete": destinationRoute((b) => deleteTour(b.id), (r) =>
     withDetails("tour_deleted", `Deleted ${r.city}, ${r.countryName}`)),
   "GET /api/catalog/image": (req, res) => catalog.sendImage(db, req, res), // photos, same URL as on the booking site
+
+  "GET /api/admin/faq": adminFaq,
+  // { id?, topicId, question, answer, visible }
+  "POST /api/admin/faq/item": faqRoute(saveItem, (r) =>
+    ["faq_saved", `${r.created ? "Added" : "Updated"} ${quote(r.question)} in ${r.topicName}${r.visible ? "" : " (hidden)"}`]),
+  "POST /api/admin/faq/item/delete": faqRoute((b) => deleteItem(b.id), (r) => ["faq_deleted", `Deleted ${quote(r.question)}`]),
+  // { id, direction: "up" | "down" }
+  "POST /api/admin/faq/item/move": faqRoute((b) => moveItem(b.id, b.direction), (r) => ["faq_reordered", `Moved ${quote(r.question)}`]),
+  // { id?, name }
+  "POST /api/admin/faq/topic": faqRoute(saveTopic, (r) =>
+    ["faq_topic_saved", r.created ? `Added the topic ${r.name}` : r.oldName === r.name ? `Saved the topic ${r.name}` : `Renamed ${r.oldName} to ${r.name}`]),
+  "POST /api/admin/faq/topic/delete": faqRoute((b) => deleteTopic(b.id), (r) => ["faq_topic_deleted", `Deleted the topic ${r.name}`]),
+  "POST /api/admin/faq/topic/move": faqRoute((b) => moveTopic(b.id, b.direction), (r) => ["faq_reordered", `Moved the topic ${r.name}`]),
 
   "POST /api/login": login,
   "POST /api/logout": logout,

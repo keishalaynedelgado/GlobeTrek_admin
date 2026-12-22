@@ -743,6 +743,74 @@ textarea {
   margin-top: 10px;
 }
 
+/* ---------- payments (payments.html) ---------- */
+.pay-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.pay-stat {
+  display: grid;
+  gap: 2px;
+  padding: 14px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--sky-50);
+}
+.pay-stat span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.pay-stat strong {
+  font-size: 22px;
+  color: var(--navy);
+}
+.pay-stat small {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.pay-stat--pending {
+  background: #fff6e5;
+}
+.pay-stat--pending strong {
+  color: #8a4b00;
+}
+.table tr.is-pending td {
+  background: #fffbf2;
+}
+.table td .btn-small {
+  margin-top: 6px;
+}
+.pay-done {
+  color: #17602a;
+}
+.dialog--small {
+  width: min(100% - 32px, 520px);
+}
+.pay-summary {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 2px;
+}
+.pay-summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e9f0f6;
+  font-size: 14px;
+}
+.pay-summary dt {
+  color: var(--text-muted);
+}
+.pay-summary dd {
+  font-weight: 600;
+  text-align: right;
+}
+.pay-summary div:last-child dd {
+  color: #17602a;
+}
+
 /* ---------- small screens ---------- */
 /* ---------- activity log (activity.html) ---------- */
 .activity {

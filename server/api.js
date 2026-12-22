@@ -1,4 +1,5 @@
-// API for the admin app: log in / out, the customer contract page and Contract Management.
+// API for the admin app: log in / out, the customer contract page, Contract Management,
+// Payments and the Activity Log.
 // Exported as a connect-style middleware so it runs inside the Vite dev server
 // (vite.config.js) and the production server (server/index.js).
 //
@@ -9,6 +10,7 @@ import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "no
 import { promisify } from "node:util";
 import { q } from "./db.js";
 import { activityPage, logActivity } from "./activity.js";
+import { acceptPayment, paymentList } from "./payments.js";
 import {
   REF_RE,
   acceptContract,
@@ -297,6 +299,32 @@ function adminActivity(req, res) {
   }));
 }
 
+// GET /api/admin/payments?status=pending|accepted → payment records, newest first.
+function adminPayments(req, res) {
+  if (!requireAdmin(req, res)) return;
+  send(res, 200, paymentList(new URL(req.url, "http://localhost").searchParams.get("status") || ""));
+}
+
+// POST /api/admin/payments/accept { id } → accepts a pending payment and takes it off the booking's balance.
+async function adminAcceptPayment(req, res) {
+  const admin = requireAdmin(req, res);
+  if (!admin) return;
+  const body = await readJson(req);
+  const result = acceptPayment(Number(body.id), admin);
+  if (result.error) return send(res, result.status, { error: result.error });
+
+  const { payment: p, booking: b } = result;
+  const usd = (c) => (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+  logActivity(admin, "payment_accepted", {
+    details:
+      `${p.kindLabel} of ${usd(p.amountCents)} (${p.method}) for booking ${b.reference} · ` +
+      `Balance ${usd(b.balanceBeforeCents)} → ${usd(b.balanceCents)}${b.balanceCents ? "" : " (fully paid)"}`,
+    ref: b.reference,
+    ...origin(req),
+  });
+  send(res, 200, result);
+}
+
 const routes = {
   "POST /api/login": login,
   "POST /api/logout": logout,
@@ -309,6 +337,8 @@ const routes = {
   "POST /api/admin/contract/save": adminSaveContract(false),
   "POST /api/admin/contract/publish": adminSaveContract(true),
   "GET /api/admin/activity": adminActivity,
+  "GET /api/admin/payments": adminPayments,
+  "POST /api/admin/payments/accept": adminAcceptPayment,
 };
 
 export async function apiMiddleware(req, res, next) {

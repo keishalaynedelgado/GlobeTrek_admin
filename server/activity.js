@@ -1,5 +1,5 @@
 // Activity log: one row per thing a customer or admin did in this app.
-// Rows are written by server/api.js (logins, acceptances, contract edits) and
+// Rows are written by server/api.js (logins, acceptances, contract edits, payments) and
 // server/make-admin.js (admin access changes), and shown on activity.html.
 // Table and triggers (append-only) are in server/db.js.
 import { q } from "./db.js";
@@ -13,6 +13,7 @@ export const ACTIONS = {
   contract_created: "Created a contract",
   draft_saved: "Saved changes",
   version_published: "Published a version",
+  payment_accepted: "Accepted a payment",
   admin_granted: "Admin access granted",
   admin_removed: "Admin access removed",
 };

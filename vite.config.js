@@ -26,6 +26,7 @@ export default defineConfig({
       input: {
         contracts: page("./index.html"),
         activity: page("./activity.html"),
+        payments: page("./payments.html"),
         login: page("./login.html"),
         customerContracts: page("./contract.html"),
       },

@@ -21,6 +21,12 @@ const missing = ["users", "sessions", "bookings", "messages"].filter((t) => !tab
 if (missing.length) {
   throw new Error(`${DB_PATH} isn't the booking site's database (missing tables: ${missing.join(", ")}).`);
 }
+// Payment records are made by the booking site (Travel_agency_booking/server/db.js).
+if (!tables.has("payments")) {
+  throw new Error(
+    `${DB_PATH} has no payments table yet. Update the booking site and start it once (npm run dev in Travel_agency_booking), then restart this app.`
+  );
+}
 
 db.exec(`
   -- A contract's title/body here are the admin's working draft. Customers never see the
@@ -222,6 +228,40 @@ export const q = {
            u.first_name, u.last_name, u.email
     FROM contract_acceptances a JOIN users u ON u.id = a.user_id
     WHERE a.contract_id = ? ORDER BY a.accepted_at DESC, a.id DESC
+  `),
+
+  /* ---------- payments (the booking site's table; admins accept them here) ---------- */
+  // Payment records, newest first, with their booking and customer. status: '' for all.
+  payments: db.prepare(`
+    SELECT p.*, b.tour_id, b.slot_start, b.travelers, b.lead_name, b.total_cents, b.paid_cents,
+           b.status AS booking_status, b.balance_due,
+           u.first_name, u.last_name, u.email,
+           a.first_name AS admin_first, a.last_name AS admin_last
+    FROM payments p
+    JOIN bookings b ON b.reference = p.booking_reference
+    JOIN users u ON u.id = p.user_id
+    LEFT JOIN users a ON a.id = p.accepted_by
+    WHERE (:status = '' OR p.status = :status)
+    ORDER BY p.created_at DESC, p.id DESC
+  `),
+  paymentCounts: db.prepare("SELECT status, COUNT(*) AS n, SUM(amount_cents) AS cents FROM payments GROUP BY status"),
+  paymentById: db.prepare("SELECT * FROM payments WHERE id = ?"),
+  bookingByRef: db.prepare("SELECT * FROM bookings WHERE reference = ?"),
+  // The status check makes a double click a no-op (changes = 0).
+  acceptPayment: db.prepare(`
+    UPDATE payments SET status = 'accepted', accepted_at = datetime('now'), accepted_by = ?
+    WHERE id = ? AND status = 'pending'
+  `),
+  // Takes an accepted payment off the booking's balance.
+  applyPayment: db.prepare(`
+    UPDATE bookings
+    SET paid_cents = MIN(total_cents, paid_cents + :amount),
+        status = CASE WHEN paid_cents + :amount >= total_cents THEN 'paid' ELSE 'downpayment_paid' END
+    WHERE reference = :ref
+  `),
+  // A balance payment also fills in the booking's balance receipt fields.
+  markBalancePaid: db.prepare(`
+    UPDATE bookings SET balance_paid_at = datetime('now'), balance_method = ?, balance_card_last4 = ? WHERE reference = ?
   `),
 
   /* ---------- activity log ---------- */

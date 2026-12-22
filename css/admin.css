@@ -67,7 +67,8 @@ textarea {
 
 /* ---------- buttons ---------- */
 .btn-primary,
-.btn-secondary {
+.btn-secondary,
+.btn-danger {
   display: inline-grid;
   place-items: center;
   min-height: 44px;
@@ -783,6 +784,77 @@ textarea {
 }
 .pay-done {
   color: #17602a;
+}
+.pay-stat--rejected {
+  background: #fdf0f0;
+}
+.pay-stat--rejected strong {
+  color: var(--danger);
+}
+.pay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pay-reason {
+  display: block;
+  max-width: 28ch;
+  margin-top: 4px;
+  font-style: italic;
+}
+.btn-danger {
+  border: none;
+  color: var(--white);
+  background: var(--danger);
+}
+.btn-danger:hover {
+  background: #962222;
+}
+.btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn-secondary.btn-reject {
+  border-color: #f0b8b8;
+  color: var(--danger);
+}
+.btn-secondary.btn-reject:hover {
+  border-color: var(--danger);
+  background: #fdf0f0;
+}
+.reject-form {
+  display: grid;
+  gap: 14px;
+}
+.reasons {
+  display: grid;
+  gap: 6px;
+  border: none;
+}
+.reasons legend {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.reasons .choice {
+  align-items: flex-start;
+  padding: 9px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.reasons .choice:has(input:checked) {
+  border-color: var(--blue);
+  background: #e8f3fc;
+}
+.reasons .choice span {
+  display: grid;
+  gap: 2px;
+}
+.reasons .choice small {
+  font-size: 12px;
+  color: var(--text-muted);
 }
 .dialog--small {
   width: min(100% - 32px, 520px);

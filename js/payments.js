@@ -1,5 +1,6 @@
 // Payments (payments.html): payment records from the booking site. "Accept" takes a pending
-// payment off its booking's balance (POST /api/admin/payments/accept, server/payments.js).
+// payment off its booking's balance (POST /api/admin/payments/accept); "Reject" sends the
+// customer a message and lets them pay again (POST /api/admin/payments/reject). See server/payments.js.
 import { api, currentUser, goToLogin, showAdminBar } from "./api.js";
 import { shortDate } from "./format.js";
 
@@ -12,6 +13,37 @@ const flash = $("flash");
 const dlg = $("accept-dialog");
 const acceptBtn = $("accept-btn");
 const acceptError = $("accept-error");
+const rejectDlg = $("reject-dialog");
+const rejectForm = $("reject-form");
+const rejectNote = $("reject-note");
+const rejectBtn = $("reject-btn");
+const rejectError = $("reject-error");
+
+// Common reasons. Picking one fills in the message, which can still be edited.
+const REASONS = [
+  {
+    id: "not-received",
+    label: "Payment not received",
+    text: "We haven't received this payment in our account yet. Please check with your bank or payment provider that it went through, then try paying again.",
+  },
+  {
+    id: "declined",
+    label: "Declined or reversed",
+    text: "Your bank or payment provider declined or reversed this payment. Please try again, or use a different card or payment method.",
+  },
+  {
+    id: "wrong-amount",
+    label: "Amount doesn't match",
+    text: "The amount we received doesn't match what's due on your booking. Please pay again using the exact amount shown.",
+  },
+  {
+    id: "unmatched",
+    label: "Couldn't match it to the booking",
+    text: "We couldn't match this payment to your booking. Please pay again, or send us your payment receipt so we can look into it.",
+  },
+  { id: "custom", label: "Write your own", text: "" },
+];
+const MAX_NOTE = 500;
 
 let payments = [];
 let status = "pending";
@@ -66,13 +98,26 @@ function statusCell(p) {
   if (p.status === "accepted") {
     return cell(
       el("span", "pill pill--accepted", "Accepted"),
-      el("small", null, p.acceptedBy ? `${dateTime(p.acceptedAt)} by ${p.acceptedBy}` : "Recorded before payment review")
+      el("small", null, p.reviewedBy ? `${dateTime(p.acceptedAt)} by ${p.reviewedBy}` : "Recorded before payment review")
     );
   }
-  const btn = el("button", "btn-primary btn-small", "Accept");
-  btn.type = "button";
-  btn.addEventListener("click", () => openAccept(p));
-  return cell(el("span", "pill pill--pending", "Pending"), btn);
+  if (p.status === "rejected") {
+    const reason = el("small", "pay-reason", `“${p.rejectionNote}”`);
+    return cell(
+      el("span", "pill pill--outdated", "Rejected"),
+      el("small", null, `${dateTime(p.rejectedAt)}${p.reviewedBy ? ` by ${p.reviewedBy}` : ""}`),
+      reason
+    );
+  }
+  const accept = el("button", "btn-primary btn-small", "Accept");
+  accept.type = "button";
+  accept.addEventListener("click", () => openAccept(p));
+  const reject = el("button", "btn-secondary btn-small btn-reject", "Reject");
+  reject.type = "button";
+  reject.addEventListener("click", () => openReject(p));
+  const buttons = el("div", "pay-actions");
+  buttons.append(accept, reject);
+  return cell(el("span", "pill pill--pending", "Pending"), buttons);
 }
 
 function row(p) {
@@ -106,7 +151,7 @@ function render() {
     const td = el(
       "td",
       "table-empty",
-      words ? "No payments match your search." : status === "pending" ? "No payments waiting for review." : "No payments yet."
+      words ? "No payments match your search." : status === "pending" ? "No payments waiting for review." : status === "rejected" ? "No rejected payments." : "No payments yet."
     );
     td.colSpan = 7;
     tr.append(td);
@@ -119,9 +164,10 @@ function renderCounts(counts) {
   document.querySelector('[data-stat="pending-count"]').textContent = plural(counts.pending.count, "payment");
   document.querySelector('[data-stat="accepted-cents"]').textContent = usd(counts.accepted.cents);
   document.querySelector('[data-stat="accepted-count"]').textContent = plural(counts.accepted.count, "payment");
-  document.querySelector('[data-count="pending"]').textContent = `(${counts.pending.count})`;
-  document.querySelector('[data-count="accepted"]').textContent = `(${counts.accepted.count})`;
-  document.querySelector('[data-count=""]').textContent = `(${counts.pending.count + counts.accepted.count})`;
+  document.querySelector('[data-stat="rejected-cents"]').textContent = usd(counts.rejected.cents);
+  document.querySelector('[data-stat="rejected-count"]').textContent = plural(counts.rejected.count, "payment");
+  for (const k of ["pending", "accepted", "rejected"]) document.querySelector(`[data-count="${k}"]`).textContent = `(${counts[k].count})`;
+  document.querySelector('[data-count=""]').textContent = `(${counts.pending.count + counts.accepted.count + counts.rejected.count})`;
 }
 
 /** Loads every payment record. Returns false (after showing why) when it can't. */
@@ -197,6 +243,79 @@ acceptBtn.addEventListener("click", async () => {
       (b.balanceCents ? `Balance is now ${usd(b.balanceCents)}.` : "The booking is now fully paid.") +
       " The customer has been notified."
   );
+  await load();
+});
+
+/* ---------- reject ---------- */
+const reasonBox = $("reason-options");
+for (const r of REASONS) {
+  const label = el("label", "choice");
+  const radio = el("input");
+  radio.type = "radio";
+  radio.name = "reason";
+  radio.value = r.id;
+  const text = el("span");
+  text.append(el("strong", null, r.label));
+  if (r.text) text.append(el("small", null, r.text));
+  label.append(radio, text);
+  reasonBox.append(label);
+}
+
+const syncCount = () => ($("reject-count").textContent = `${rejectNote.value.length} / ${MAX_NOTE} characters`);
+
+function pickReason(id) {
+  const r = REASONS.find((x) => x.id === id);
+  rejectForm.elements.reason.value = id;
+  rejectNote.value = r.text;
+  syncCount();
+  if (id === "custom") rejectNote.focus();
+}
+
+rejectForm.addEventListener("change", (e) => {
+  if (e.target.name === "reason") pickReason(e.target.value);
+});
+rejectNote.addEventListener("input", () => {
+  // Editing a preset keeps it selected; clearing it all means writing your own.
+  if (!rejectNote.value.trim()) rejectForm.elements.reason.value = "custom";
+  syncCount();
+});
+
+function openReject(p) {
+  chosen = p;
+  $("reject-heading").textContent = `${usd(p.amountCents)} from ${p.customer}`;
+  $("reject-meta").textContent = `${p.kindLabel} · ${p.method} · ${p.booking.reference} · paid ${dateTime(p.createdAt)}`;
+  pickReason(REASONS[0].id);
+  rejectError.textContent = "";
+  rejectDlg.showModal();
+  rejectNote.focus();
+}
+
+rejectDlg.addEventListener("click", (e) => {
+  if (e.target.closest("[data-close]")) rejectDlg.close();
+});
+
+rejectForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (busy || !chosen) return;
+  const note = rejectNote.value.trim();
+  if (note.length < 5) {
+    rejectError.textContent = "Write a message for the customer explaining why.";
+    return rejectNote.focus();
+  }
+  busy = true;
+  rejectBtn.disabled = true;
+  const { res, body } = await api("POST", "/api/admin/payments/reject", { id: chosen.id, note });
+  busy = false;
+  rejectBtn.disabled = false;
+
+  if (res?.status === 401 || res?.status === 403) return goToLogin();
+  if (!res?.ok) {
+    rejectError.textContent = body.error || "Something went wrong. Please try again.";
+    if (res?.status === 409) await load();
+    return;
+  }
+  rejectDlg.close();
+  say(`Rejected ${usd(body.payment.amountCents)} for ${body.booking.reference}. The customer has been sent your message and can pay again.`);
   await load();
 });
 

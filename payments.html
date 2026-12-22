@@ -56,12 +56,18 @@
           <strong data-stat="accepted-cents"></strong>
           <small data-stat="accepted-count"></small>
         </div>
+        <div class="pay-stat pay-stat--rejected">
+          <span>Rejected</span>
+          <strong data-stat="rejected-cents"></strong>
+          <small data-stat="rejected-count"></small>
+        </div>
       </div>
 
       <div class="activity-tools">
         <div class="segmented" role="group" aria-label="Show payments">
           <button type="button" data-status="pending" aria-pressed="true">Pending <span data-count="pending"></span></button>
           <button type="button" data-status="accepted" aria-pressed="false">Accepted <span data-count="accepted"></span></button>
+          <button type="button" data-status="rejected" aria-pressed="false">Rejected <span data-count="rejected"></span></button>
           <button type="button" data-status="" aria-pressed="false">All <span data-count=""></span></button>
         </div>
         <div class="field grow">
@@ -80,7 +86,7 @@
           <tbody id="payment-rows"></tbody>
         </table>
       </div>
-      <p class="help">Payments are simulated on the booking site: no money is actually charged. Accepted payments are final and can't be changed.</p>
+      <p class="help">Payments are simulated on the booking site: no money is actually charged. Accepted and rejected payments are final and can't be changed.</p>
     </section>
   </main>
 
@@ -101,6 +107,35 @@
       <button type="button" class="btn-secondary" data-close>Cancel</button>
       <button type="button" class="btn-primary" id="accept-btn">Accept Payment</button>
     </footer>
+  </dialog>
+
+  <!-- Reject, with a message for the customer -->
+  <dialog class="dialog dialog--small" id="reject-dialog" aria-labelledby="reject-heading">
+    <header class="dialog-head">
+      <div>
+        <p class="kicker">Reject payment</p>
+        <h2 id="reject-heading"></h2>
+        <p class="meta" id="reject-meta"></p>
+      </div>
+      <button type="button" class="close" data-close aria-label="Close">×</button>
+    </header>
+    <form class="reject-form" id="reject-form" novalidate>
+      <fieldset class="reasons">
+        <legend>Reason</legend>
+        <div id="reason-options"></div>
+      </fieldset>
+      <div class="field">
+        <label for="reject-note">Message to the customer</label>
+        <textarea id="reject-note" name="note" rows="4" maxlength="500"></textarea>
+        <span class="help" id="reject-count"></span>
+      </div>
+      <p class="note">The customer sees this message in their notification bell on the booking site, with a button to pay again. The booking isn't changed and its seats stay held.</p>
+      <p class="form-error" id="reject-error" role="alert"></p>
+      <footer class="actions">
+        <button type="button" class="btn-secondary" data-close>Cancel</button>
+        <button type="submit" class="btn-danger" id="reject-btn">Reject Payment</button>
+      </footer>
+    </form>
   </dialog>
 
   <script type="module" src="/js/payments.js"></script>

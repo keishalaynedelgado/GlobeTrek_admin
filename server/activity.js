@@ -14,6 +14,7 @@ export const ACTIONS = {
   draft_saved: "Saved changes",
   version_published: "Published a version",
   payment_accepted: "Accepted a payment",
+  payment_rejected: "Rejected a payment",
   admin_granted: "Admin access granted",
   admin_removed: "Admin access removed",
 };

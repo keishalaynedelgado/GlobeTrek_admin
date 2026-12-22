@@ -4,7 +4,7 @@ Contract management for the GlobeTrek booking site, kept in its own project, sep
 
 - **Contract Management** (`/`, admins only): write the travel contracts customers accept for their bookings, publish new versions, and see who has accepted.
 - **Your Travel Contracts** (`/contract.html`, customers): customers read the contracts for their bookings and accept them.
-- **Payments** (`/payments.html`, admins only): payment records from the booking site. Accept a payment to take it off the booking's balance.
+- **Payments** (`/payments.html`, admins only): payment records from the booking site. Accept a payment to take it off the booking's balance, or reject it with a message to the customer.
 - **Activity Log** (`/activity.html`, admins only): what customers and admins did in this app, newest first.
 
 This app has its own server, but **no database of its own**. It opens the booking site's SQLite file, which holds the accounts, bookings and payment records, and keeps its contract tables in that same file. Customers and admins log in with their booking-site accounts. Package names come from the booking site's `js/booking-data.js`.
@@ -78,14 +78,21 @@ When a customer accepts, a note also appears in their notification bell on the b
 
 Open **Payments** in the top bar. Every payment a customer makes on the booking site arrives here as **Pending**: the downpayment or full payment when they book, and the balance when they pay it later. It doesn't count towards the booking until you accept it.
 
-- **Pending / Accepted / All** filter the list. The cards at the top show the total waiting for review and the total accepted.
+- **Pending / Accepted / Rejected / All** filter the list. The cards at the top show the totals waiting for review, accepted and rejected.
 - Each row shows when it was paid, the customer, the booking (trip, departure, travelers), the type and method, the amount, and the booking's balance now (and after any pending payments).
 - **Accept** opens a summary with the balance before and after. Confirming it:
   - marks the payment accepted, with your name and the time;
   - takes the amount off the booking's balance (`paid_cents`). The booking becomes *downpayment paid* or, once nothing is left, *paid*;
   - posts "Payment confirmed" to the customer's notification bell. They can pay the balance once their downpayment is accepted;
   - adds an entry to the Activity Log.
-- Accepted payments are final. The database refuses changes to them. Payments on cancelled bookings can't be accepted.
+- **Reject** asks for a message to the customer. Pick a common reason to fill it in, then edit it if needed, or write your own (5–500 characters):
+  - *Payment not received:* "We haven't received this payment in our account yet. Please check with your bank or payment provider that it went through, then try paying again."
+  - *Declined or reversed:* "Your bank or payment provider declined or reversed this payment. Please try again, or use a different card or payment method."
+  - *Amount doesn't match:* "The amount we received doesn't match what's due on your booking. Please pay again using the exact amount shown."
+  - *Couldn't match it to the booking:* "We couldn't match this payment to your booking. Please pay again, or send us your payment receipt so we can look into it."
+
+  Rejecting leaves the booking and its balance unchanged, and its seats stay held. The customer gets "Payment not confirmed" with your message in their notification bell, plus a **Pay again** button. The balance page shows your message too. A rejected downpayment or full payment is paid again in the same amount; a rejected balance payment, as the balance. The new payment arrives here as Pending. The reasons are in `REASONS` in `js/payments.js`.
+- Accepted and rejected payments are final. The database refuses changes to them. Payments on cancelled bookings can't be accepted.
 
 On the booking site, a customer whose payment is pending sees "Payment being confirmed" in their bell and on the balance page instead of a Pay button. Bookings made before payment records existed got accepted records for what they had already paid, shown as "Recorded before payment review".
 
@@ -94,7 +101,7 @@ On the booking site, a customer whose payment is pending sees "Payment being con
 Open **Activity** in the top bar. It lists, newest first:
 
 - **Customers:** log ins, failed log ins, log outs, and each contract they accept (contract, version and booking).
-- **Admins:** log ins, failed log ins, log outs, accepting a payment, creating a contract, saving changes (what changed: title, terms, status, "applies to"), publishing a version, and admin access granted or removed with `npm run admin`.
+- **Admins:** log ins, failed log ins, log outs, accepting or rejecting a payment (with the message), creating a contract, saving changes (what changed: title, terms, status, "applies to"), publishing a version, and admin access granted or removed with `npm run admin`.
 - **Unknown accounts:** failed log ins with an email that has no account. This filter only appears once there is one.
 
 Each entry shows the date and time, the person (name, email, customer ID), the action, details, and the IP address and browser. Filter by who, by action, or search by name, email, booking reference, contract title or IP. 50 entries load at a time; **Show older activity** loads more.

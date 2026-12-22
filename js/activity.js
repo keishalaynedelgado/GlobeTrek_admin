@@ -19,7 +19,7 @@ const ROLE = {
   unknown: ["Unknown account", "archived"],
 };
 // Actions that went wrong get a warning colour.
-const WARN = new Set(["login_failed", "admin_removed"]);
+const WARN = new Set(["login_failed", "admin_removed", "payment_rejected"]);
 
 let role = "";
 let lastId = 0; // id of the oldest row shown, for "Show older activity"

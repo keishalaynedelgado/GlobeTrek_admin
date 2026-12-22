@@ -1,7 +1,8 @@
 // Payment records: every payment customers make on the booking site (downpayment or full
 // payment when booking, the balance later) arrives as 'pending'. Accepting one here takes it
 // off the booking's balance (bookings.paid_cents), updates the booking's status, and posts a
-// note to the customer's notification bell. Accepted payments can't be changed afterwards.
+// note to the customer's notification bell. Rejecting one sends the customer the admin's
+// message instead; the booking stays as it was and they can pay again. Either is final.
 // The payments table belongs to the booking site (Travel_agency_booking/server/db.js).
 import { db, q } from "./db.js";
 import { findCountry, findTour } from "./config.js";
@@ -20,7 +21,7 @@ export const methodText = (method, last4) =>
 
 /** Payment records for the admin Payments page. status: 'pending', 'accepted' or '' for all. */
 export function paymentList(status = "") {
-  const rows = q.payments.all({ status: ["pending", "accepted"].includes(status) ? status : "" });
+  const rows = q.payments.all({ status: ["pending", "accepted", "rejected"].includes(status) ? status : "" });
 
   // Pending amounts per booking, to show what the balance will be once they're accepted.
   const pendingByRef = new Map();
@@ -28,7 +29,7 @@ export function paymentList(status = "") {
     pendingByRef.set(p.booking_reference, (pendingByRef.get(p.booking_reference) ?? 0) + p.amount_cents);
   }
 
-  const counts = { pending: { count: 0, cents: 0 }, accepted: { count: 0, cents: 0 } };
+  const counts = { pending: { count: 0, cents: 0 }, accepted: { count: 0, cents: 0 }, rejected: { count: 0, cents: 0 } };
   for (const c of q.paymentCounts.all()) counts[c.status] = { count: Number(c.n), cents: Number(c.cents ?? 0) };
 
   return {
@@ -44,8 +45,12 @@ export function paymentList(status = "") {
         amountCents: p.amount_cents,
         method: methodText(p.method, p.card_last4),
         acceptedAt: iso(p.accepted_at),
-        // null for payments recorded before payment review existed
-        acceptedBy: p.accepted_by ? fullName(p.admin_first, p.admin_last) || `Admin #${p.accepted_by}` : null,
+        rejectedAt: iso(p.rejected_at),
+        rejectionNote: p.rejection_note,
+        // who accepted or rejected it; null for payments recorded before payment review existed
+        reviewedBy: (p.accepted_by ?? p.rejected_by)
+          ? fullName(p.admin_first, p.admin_last) || `Admin #${p.accepted_by ?? p.rejected_by}`
+          : null,
         customerId: p.user_id,
         customer: fullName(p.first_name, p.last_name),
         email: p.email,
@@ -68,14 +73,13 @@ export function paymentList(status = "") {
   };
 }
 
-/**
- * Accepts pending payment `id`: marks it accepted, takes it off the booking's balance and
- * tells the customer. Returns { payment, booking } or { status, error }.
- */
-export function acceptPayment(id, admin) {
+export const MAX_NOTE = 500;
+
+/** Runs fn in a write transaction; rolls back when it returns { error }. */
+function inTransaction(fn) {
   db.exec("BEGIN IMMEDIATE");
   try {
-    const result = accept(id, admin);
+    const result = fn();
     db.exec(result.error ? "ROLLBACK" : "COMMIT");
     return result;
   } catch (err) {
@@ -84,12 +88,59 @@ export function acceptPayment(id, admin) {
   }
 }
 
-function accept(id, admin) {
+/** Checks pending payment `id` can be reviewed. Returns { p, booking } or { status, error }. */
+function pendingPayment(id) {
   const p = q.paymentById.get(id);
   if (!p) return { status: 404, error: "That payment no longer exists." };
-  if (p.status !== "pending") return { status: 409, error: "This payment was already accepted." };
-  const before = q.bookingByRef.get(p.booking_reference);
-  if (!before) return { status: 404, error: "The booking for this payment no longer exists." };
+  if (p.status !== "pending") return { status: 409, error: `This payment was already ${p.status}.` };
+  const booking = q.bookingByRef.get(p.booking_reference);
+  if (!booking) return { status: 404, error: "The booking for this payment no longer exists." };
+  return { p, booking };
+}
+
+/**
+ * Rejects pending payment `id` with `note`, the message the customer sees. The booking is
+ * unchanged (its seats stay held); the customer is told why and can pay again.
+ * Returns { payment, booking } or { status, error }.
+ */
+export function rejectPayment(id, admin, note) {
+  const text = typeof note === "string" ? note.replace(/\s+/g, " ").trim() : "";
+  if (text.length < 5) return { status: 422, error: "Write a message for the customer explaining why." };
+  if (text.length > MAX_NOTE) return { status: 422, error: `Keep the message under ${MAX_NOTE} characters.` };
+
+  return inTransaction(() => {
+    const found = pendingPayment(id);
+    if (found.error) return found;
+    const { p, booking: b } = found;
+    if (q.rejectPayment.run(admin.id, text, id).changes !== 1) return { status: 409, error: "This payment was already reviewed." };
+
+    const city = findTour(b.tour_id)?.city ?? "your";
+    const kind = p.kind === "balance" ? "balance payment" : p.kind === "full" ? "payment" : "downpayment";
+    q.insertMessage.run(
+      b.user_id, "system", "GlobeTrek Booking",
+      `Payment not confirmed for ${b.reference}`,
+      `We couldn't confirm your ${kind} of ${usd(p.amount_cents)} (${methodText(p.method, p.card_last4)}) for your ${city} trip. ` +
+        `Message from our team: “${text}” ` +
+        (b.status === "payment_pending" ? "Your seats are still held. " : "") +
+        "You can pay again from the reminder in this bell. If you think this is a mistake, please contact us."
+    );
+    return {
+      payment: { id, kind: p.kind, kindLabel: KIND[p.kind], amountCents: p.amount_cents, method: methodText(p.method, p.card_last4), note: text },
+      booking: { reference: b.reference, customerId: b.user_id, balanceCents: b.total_cents - b.paid_cents, status: b.status },
+    };
+  });
+}
+
+/**
+ * Accepts pending payment `id`: marks it accepted, takes it off the booking's balance and
+ * tells the customer. Returns { payment, booking } or { status, error }.
+ */
+export const acceptPayment = (id, admin) => inTransaction(() => accept(id, admin));
+
+function accept(id, admin) {
+  const found = pendingPayment(id);
+  if (found.error) return found;
+  const { p, booking: before } = found;
   if (before.status === "cancelled") return { status: 409, error: `Booking ${before.reference} is cancelled, so this payment can't be applied to it.` };
 
   if (q.acceptPayment.run(admin.id, id).changes !== 1) return { status: 409, error: "This payment was already accepted." };

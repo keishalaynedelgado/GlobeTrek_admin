@@ -10,7 +10,7 @@ import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "no
 import { promisify } from "node:util";
 import { q } from "./db.js";
 import { activityPage, logActivity } from "./activity.js";
-import { acceptPayment, paymentList } from "./payments.js";
+import { MAX_NOTE, acceptPayment, paymentList, rejectPayment } from "./payments.js";
 import {
   REF_RE,
   acceptContract,
@@ -325,6 +325,24 @@ async function adminAcceptPayment(req, res) {
   send(res, 200, result);
 }
 
+// POST /api/admin/payments/reject { id, note } → rejects a pending payment; note is sent to the customer.
+async function adminRejectPayment(req, res) {
+  const admin = requireAdmin(req, res);
+  if (!admin) return;
+  const body = await readJson(req, MAX_NOTE * 4 + 1000);
+  const result = rejectPayment(Number(body.id), admin, body.note);
+  if (result.error) return send(res, result.status, { error: result.error });
+
+  const { payment: p, booking: b } = result;
+  const usd = (c) => (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+  logActivity(admin, "payment_rejected", {
+    details: `${p.kindLabel} of ${usd(p.amountCents)} (${p.method}) for booking ${b.reference} · Message: “${p.note}”`,
+    ref: b.reference,
+    ...origin(req),
+  });
+  send(res, 200, result);
+}
+
 const routes = {
   "POST /api/login": login,
   "POST /api/logout": logout,
@@ -339,6 +357,7 @@ const routes = {
   "GET /api/admin/activity": adminActivity,
   "GET /api/admin/payments": adminPayments,
   "POST /api/admin/payments/accept": adminAcceptPayment,
+  "POST /api/admin/payments/reject": adminRejectPayment,
 };
 
 export async function apiMiddleware(req, res, next) {

@@ -21,10 +21,12 @@ const missing = ["users", "sessions", "bookings", "messages"].filter((t) => !tab
 if (missing.length) {
   throw new Error(`${DB_PATH} isn't the booking site's database (missing tables: ${missing.join(", ")}).`);
 }
-// Payment records are made by the booking site (Travel_agency_booking/server/db.js).
-if (!tables.has("payments")) {
+// Payment records are made by the booking site (Travel_agency_booking/server/db.js), which also
+// upgrades the table (rejections were added later).
+const paymentsSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'payments'").get()?.sql ?? "";
+if (!paymentsSql.includes("'rejected'")) {
   throw new Error(
-    `${DB_PATH} has no payments table yet. Update the booking site and start it once (npm run dev in Travel_agency_booking), then restart this app.`
+    `${DB_PATH} needs the latest payments table. Update the booking site and start it once (npm run dev in Travel_agency_booking), then restart this app.`
   );
 }
 
@@ -240,7 +242,7 @@ export const q = {
     FROM payments p
     JOIN bookings b ON b.reference = p.booking_reference
     JOIN users u ON u.id = p.user_id
-    LEFT JOIN users a ON a.id = p.accepted_by
+    LEFT JOIN users a ON a.id = COALESCE(p.accepted_by, p.rejected_by)
     WHERE (:status = '' OR p.status = :status)
     ORDER BY p.created_at DESC, p.id DESC
   `),
@@ -250,6 +252,11 @@ export const q = {
   // The status check makes a double click a no-op (changes = 0).
   acceptPayment: db.prepare(`
     UPDATE payments SET status = 'accepted', accepted_at = datetime('now'), accepted_by = ?
+    WHERE id = ? AND status = 'pending'
+  `),
+  // Rejecting leaves the booking as it is; the customer pays again on the booking site.
+  rejectPayment: db.prepare(`
+    UPDATE payments SET status = 'rejected', rejected_at = datetime('now'), rejected_by = ?, rejection_note = ?
     WHERE id = ? AND status = 'pending'
   `),
   // Takes an accepted payment off the booking's balance.

@@ -1,0 +1,293 @@
+/* ===== The customer contract page (contract.html). Loads after admin.css (buttons, fields, top bar). ===== */
+
+.page.contract-page {
+  width: min(100% - 32px, 860px);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: inset(50%);
+  white-space: nowrap;
+}
+.link {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--teal);
+}
+.link:hover {
+  text-decoration: underline;
+}
+
+.contract-intro {
+  margin-bottom: 20px;
+  color: var(--heading);
+}
+.contract-intro h1 {
+  font: 600 clamp(26px, 4vw, 34px) / 1.2 var(--font-display);
+}
+.contract-intro p {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.contract-bookings {
+  display: grid;
+  gap: 22px;
+}
+.contract-bookings[hidden] {
+  display: none;
+}
+
+/* ---------- one booking ---------- */
+.contract-booking {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--sky-50);
+  box-shadow: var(--shadow-sm);
+}
+.contract-booking-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.contract-booking-head h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--heading);
+}
+.contract-booking-head p {
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+.contract-none {
+  padding: 18px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--text-muted);
+  background: var(--white);
+}
+
+/* ---------- status pills ---------- */
+.contract-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.contract-pill--accepted {
+  color: #17602a;
+  background: #d5f3da;
+}
+.contract-pill--pending {
+  color: #8a4b00;
+  background: #fdecc8;
+}
+.contract-pill--outdated {
+  color: #8a2c0d;
+  background: #fde3d4;
+}
+
+/* ---------- one contract ---------- */
+.contract {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1.5px solid #d3e2ee;
+  border-radius: var(--radius);
+  background: var(--white);
+}
+.contract--pending,
+.contract--outdated {
+  border-color: #f6d58f;
+}
+.contract-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.contract-head h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.contract-meta {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.contract-note {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #7a3a00;
+  background: #fff6e5;
+}
+
+/* The full terms, as formatted by js/contract-text.js */
+.contract-text {
+  max-height: 340px;
+  overflow: auto;
+  padding: 14px 18px;
+  border: 1px solid #e1ebf3;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text);
+  background: #fbfdff;
+}
+.contract-text:focus-visible {
+  outline: 3px solid rgba(43, 143, 201, 0.35);
+}
+.contract-text > * + * {
+  margin-top: 0.7em;
+}
+.contract-text h3 {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--heading);
+}
+.contract-text h4 {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--heading);
+}
+.contract-text * + h3,
+.contract-text * + h4 {
+  margin-top: 1.2em;
+}
+.contract-text ul,
+.contract-text ol {
+  padding-left: 1.4em;
+}
+/* base.css removes list markers site-wide; contracts need them back */
+.contract-text ul {
+  list-style: disc;
+}
+.contract-text ol {
+  list-style: decimal;
+}
+.contract-text li + li {
+  margin-top: 0.25em;
+}
+.contract-text .contract-empty {
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.contract-old summary,
+.contract-past summary {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--teal);
+  cursor: pointer;
+}
+.contract-old .contract-text {
+  margin-top: 8px;
+  background: #f6f8fa;
+}
+
+/* ---------- accepting ---------- */
+.contract-accept {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding-top: 4px;
+}
+.contract-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--navy);
+  cursor: pointer;
+}
+.contract-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--navy);
+}
+.contract-accept .btn-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.contract-accepted {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #17602a;
+}
+.contract-accepted:focus {
+  outline: none;
+}
+.contract-tick {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 13px;
+  color: #17602a;
+  background: #d5f3da;
+}
+
+/* ---------- past agreements ---------- */
+.contract-past {
+  padding: 4px 2px 0;
+}
+.contract-past > .contract-meta {
+  margin: 8px 0 10px;
+}
+.contract-past-item {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--white);
+}
+.contract-past-item + .contract-past-item {
+  margin-top: 10px;
+}
+.contract-past-item h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.contract-all {
+  margin-top: 18px;
+  text-align: center;
+}
+.contract-all[hidden] {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .contract-booking {
+    padding: 16px 12px;
+  }
+  .contract {
+    padding: 14px;
+  }
+  .contract-booking-head,
+  .contract-head {
+    flex-direction: column;
+  }
+}

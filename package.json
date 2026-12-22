@@ -1,0 +1,21 @@
+{
+  "name": "travel-agency-admin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GlobeTrek admin: Contract Management and the customer contract page. Uses the booking site's database (../Travel_agency_booking).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open",
+    "start": "vite --open",
+    "build": "vite build",
+    "preview": "vite preview --open",
+    "serve": "node server/index.js",
+    "admin": "node server/make-admin.js"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

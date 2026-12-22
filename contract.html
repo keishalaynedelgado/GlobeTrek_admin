@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Travel Contracts — GlobeTrek</title>
+  <meta name="description" content="Read and accept the travel contracts for your GlobeTrek bookings." />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/assets/favicon.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="stylesheet" href="/css/contract.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" id="site-link" href="http://localhost:5173/" aria-label="GlobeTrek Booking home">
+      <img src="/assets/logo-horizontal.png" alt="GlobeTrek Booking" width="710" height="200" />
+    </a>
+    <div class="topbar-user" id="topbar-user" hidden>
+      <span data-admin-name></span>
+      <button type="button" class="btn-secondary btn-small" data-logout>Log Out</button>
+    </div>
+  </header>
+
+  <!-- A customer's travel contracts: /contract.html (all bookings) or /contract.html?ref=GT-XXXXXX (js/contract.js) -->
+  <main class="page contract-page">
+    <header class="contract-intro">
+      <h1>Your Travel Contracts</h1>
+      <p>Read the terms and conditions for each trip, then accept them before you travel.</p>
+    </header>
+
+    <!-- Loading / no bookings -->
+    <div class="message" id="contract-message" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Loading your contracts…</p>
+    </div>
+
+    <div class="contract-bookings" id="contract-bookings" hidden></div>
+    <p class="contract-all" id="contract-all" hidden><a href="/contract.html" class="link">See the contracts for all your bookings</a></p>
+    <p class="visually-hidden" id="contract-live" aria-live="polite"></p>
+  </main>
+
+  <script type="module" src="/js/contract.js"></script>
+</body>
+</html>

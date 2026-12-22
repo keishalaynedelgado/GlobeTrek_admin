@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contract Management — GlobeTrek Admin</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/assets/favicon.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand" aria-label="GlobeTrek Admin home">
+      <img src="/assets/logo-horizontal.png" alt="GlobeTrek Booking" width="710" height="200" />
+      <span class="brand-tag">Admin</span>
+    </a>
+    <nav class="topnav" aria-label="Admin">
+      <a href="/" aria-current="page">Contracts</a>
+    </nav>
+    <div class="topbar-user" id="topbar-user" hidden>
+      <span data-admin-name></span>
+      <button type="button" class="btn-secondary btn-small" data-logout>Log Out</button>
+    </div>
+  </header>
+
+  <!-- Write, publish and track travel contracts (js/contracts.js) -->
+  <main class="page">
+    <header class="page-top">
+      <div>
+        <p class="kicker">Admin</p>
+        <h1>Contract Management</h1>
+        <p class="lead">Write the travel contracts customers accept for their bookings, publish new versions and see who has accepted.</p>
+      </div>
+      <button type="button" class="btn-primary" id="new-contract" hidden>+ New Contract</button>
+    </header>
+
+    <!-- Loading / not an admin / server down -->
+    <div class="message" id="admin-message" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Loading contracts…</p>
+    </div>
+
+    <div class="layout" id="admin-layout" hidden>
+      <!-- Contract list -->
+      <aside class="list" aria-label="Contracts">
+        <div class="segmented" role="group" aria-label="Show contracts">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="active" aria-pressed="false">Active</button>
+          <button type="button" data-filter="inactive" aria-pressed="false">Inactive</button>
+          <button type="button" data-filter="archived" aria-pressed="false">Archived</button>
+        </div>
+        <ul class="items" id="contract-list"></ul>
+      </aside>
+
+      <!-- Editor -->
+      <section class="editor" aria-labelledby="editor-title">
+        <p class="editor-empty" id="editor-empty">Choose a contract on the left, or create a new one.</p>
+
+        <div id="editor-body" hidden>
+          <header class="editor-head">
+            <div>
+              <h2 id="editor-title" tabindex="-1">New contract</h2>
+              <p class="state" id="editor-state"></p>
+              <p class="flash" id="flash" role="status"></p>
+            </div>
+            <div class="segmented" role="group" aria-label="Contract sections">
+              <button type="button" data-view="edit" aria-pressed="true">Edit</button>
+              <button type="button" data-view="versions" aria-pressed="false">Versions <span data-count="versions"></span></button>
+              <button type="button" data-view="acceptances" aria-pressed="false">Acceptances <span data-count="acceptances"></span></button>
+            </div>
+          </header>
+
+          <!-- Edit -->
+          <form class="panel" id="contract-form" data-panel="edit" novalidate>
+            <div class="row">
+              <div class="field grow">
+                <label for="c-title">Contract title</label>
+                <input id="c-title" name="title" maxlength="150" placeholder="e.g. Group Tour Terms &amp; Conditions" />
+                <span class="field-error" data-error-for="title"></span>
+              </div>
+              <div class="field">
+                <label for="c-status">Status</label>
+                <select id="c-status" name="status">
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="archived">Archived</option>
+                </select>
+                <span class="field-error" data-error-for="status"></span>
+              </div>
+            </div>
+            <p class="help" id="status-help"></p>
+
+            <div class="field">
+              <label for="c-body">Terms and conditions</label>
+              <textarea id="c-body" name="body" rows="16" spellcheck="true"></textarea>
+              <span class="help" id="format-hint"></span>
+              <span class="field-error" data-error-for="body"></span>
+            </div>
+
+            <fieldset class="targets">
+              <legend>Applies to</legend>
+              <label class="choice"><input type="radio" name="scope" value="all" /> All bookings</label>
+              <label class="choice"><input type="radio" name="scope" value="selected" checked /> Selected packages or bookings</label>
+
+              <div class="selected" id="scope-selected">
+                <p class="subhead">Travel packages</p>
+                <div class="tours" id="tour-options"></div>
+                <span class="field-error" data-error-for="tours"></span>
+
+                <div class="field">
+                  <label for="c-bookings">Specific bookings</label>
+                  <textarea id="c-bookings" name="bookings" rows="2" placeholder="GT-ABC234, GT-XYZ789"></textarea>
+                  <span class="help">Booking references, separated by commas or new lines.</span>
+                  <span class="field-error" data-error-for="bookings"></span>
+                </div>
+              </div>
+              <span class="field-error" data-error-for="targets"></span>
+            </fieldset>
+
+            <p class="form-error" data-error="form" role="alert"></p>
+            <div class="actions">
+              <button type="button" class="btn-secondary" data-action="save">Save Draft</button>
+              <button type="button" class="btn-primary" data-action="preview">Preview &amp; Publish</button>
+            </div>
+            <p class="help">Customers only ever see published versions. Saving a draft doesn't change what they see; status and "applies to" changes take effect when you save.</p>
+          </form>
+
+          <!-- Versions -->
+          <div class="panel" data-panel="versions" hidden>
+            <p class="help">Published versions never change. Customers' acceptances stay linked to the exact version they accepted.</p>
+            <ol class="versions" id="version-list"></ol>
+          </div>
+
+          <!-- Acceptances -->
+          <div class="panel" data-panel="acceptances" hidden>
+            <p class="summary" id="accept-summary"></p>
+            <h3 class="h3">Customers covered</h3>
+            <p class="help">Send each customer their link (email or chat) so they can read and accept the contract.</p>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th scope="col">Customer</th><th scope="col">Booking</th><th scope="col">Status</th><th scope="col">Accepted</th><th scope="col">Customer link</th></tr></thead>
+                <tbody id="customer-rows"></tbody>
+              </table>
+            </div>
+            <h3 class="h3">All acceptance records</h3>
+            <p class="help">Every acceptance ever recorded for this contract, including earlier versions.</p>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th scope="col">Date &amp; time</th><th scope="col">Customer</th><th scope="col">Customer ID</th><th scope="col">Booking</th><th scope="col">Contract</th><th scope="col">Status</th></tr></thead>
+                <tbody id="record-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Preview (before publishing) and viewing published versions -->
+  <dialog class="dialog" id="preview-dialog" aria-labelledby="preview-heading">
+    <header class="dialog-head">
+      <div>
+        <p class="kicker" id="preview-kicker">Preview: as customers will see it</p>
+        <h2 id="preview-heading"></h2>
+        <p class="meta" id="preview-meta"></p>
+      </div>
+      <button type="button" class="close" data-close aria-label="Close">×</button>
+    </header>
+    <p class="note" id="preview-note" hidden></p>
+    <div class="contract-text preview-text" id="preview-text" tabindex="0" role="region" aria-label="Contract text"></div>
+    <p class="form-error" data-error="preview" role="alert"></p>
+    <footer class="actions">
+      <button type="button" class="btn-secondary" data-close>Back to editing</button>
+      <button type="button" class="btn-primary" id="publish-btn">Publish</button>
+    </footer>
+  </dialog>
+
+  <script type="module" src="/js/contracts.js"></script>
+</body>
+</html>

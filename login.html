@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In — GlobeTrek</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/assets/favicon.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body class="login-body">
+  <!-- Log in for admins (Contract Management) or customers (contract.html): js/login.js -->
+  <main class="login-card">
+    <img class="login-logo" src="/assets/logo-horizontal.png" alt="GlobeTrek Booking" width="710" height="200" />
+    <p class="kicker" id="login-kicker">Admin</p>
+    <h1 id="login-title">Log in to the admin dashboard</h1>
+    <p class="help" id="login-help">Use your GlobeTrek account. It needs admin access.</p>
+
+    <form id="login-form" novalidate>
+      <div class="field">
+        <label for="l-email">Email</label>
+        <input id="l-email" name="email" type="email" autocomplete="username" required />
+        <span class="field-error" data-error-for="email"></span>
+      </div>
+      <div class="field">
+        <label for="l-password">Password</label>
+        <input id="l-password" name="password" type="password" autocomplete="current-password" required />
+        <span class="field-error" data-error-for="password"></span>
+      </div>
+      <p class="form-error" data-error="form" role="alert"></p>
+      <button type="submit" class="btn-primary btn-wide">Log In</button>
+    </form>
+  </main>
+  <script type="module" src="/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+// The admin app's view of the booking site's SQLite database (node:sqlite, Node 22.5+).
+// The booking site owns users, sessions, bookings and messages; this file only adds the
+// contract tables and the users.is_admin flag, and never changes the booking tables otherwise.
+import { existsSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { DB_PATH } from "./config.js";
+
+if (!existsSync(DB_PATH)) {
+  throw new Error(
+    `Booking database not found at ${DB_PATH}. Start the booking site once (npm run dev in Travel_agency_booking) so it creates it, or set DB_PATH.`
+  );
+}
+
+export const db = new DatabaseSync(DB_PATH);
+
+// Both apps use the file at once: wait up to 5 s for the other one instead of failing.
+db.exec("PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;");
+
+const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((t) => t.name));
+const missing = ["users", "sessions", "bookings", "messages"].filter((t) => !tables.has(t));
+if (missing.length) {
+  throw new Error(`${DB_PATH} isn't the booking site's database (missing tables: ${missing.join(", ")}).`);
+}
+
+db.exec(`
+  -- A contract's title/body here are the admin's working draft. Customers never see the
+  -- draft: publishing copies it into contract_versions as a new, numbered version.
+  -- Customers only see contracts that are 'active' and have at least one published version.
+  CREATE TABLE IF NOT EXISTS contracts (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    title          TEXT    NOT NULL,
+    body           TEXT    NOT NULL,
+    status         TEXT    NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive', 'archived')),
+    applies_to_all INTEGER NOT NULL DEFAULT 0, -- 1 = every booking; 0 = only contract_links
+    created_by     INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at     TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Published versions. Never changed or deleted (see triggers below), so customers'
+  -- past agreements always point at the exact text they accepted.
+  CREATE TABLE IF NOT EXISTS contract_versions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    contract_id  INTEGER NOT NULL REFERENCES contracts(id),
+    version      INTEGER NOT NULL,
+    title        TEXT    NOT NULL,
+    body         TEXT    NOT NULL,
+    published_by INTEGER REFERENCES users(id),
+    published_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (contract_id, version)
+  );
+
+  -- Which travel packages (tour ids) or single bookings (references) a contract covers.
+  CREATE TABLE IF NOT EXISTS contract_links (
+    contract_id INTEGER NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+    kind        TEXT    NOT NULL CHECK (kind IN ('tour', 'booking')),
+    target      TEXT    NOT NULL,
+    PRIMARY KEY (contract_id, kind, target)
+  );
+
+  -- One row per customer acceptance of one contract version for one booking.
+  -- Accepting a newer version adds a new row; old rows are kept (and can't be changed).
+  CREATE TABLE IF NOT EXISTS contract_acceptances (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id             INTEGER NOT NULL REFERENCES users(id),
+    booking_reference   TEXT    NOT NULL REFERENCES bookings(reference),
+    contract_id         INTEGER NOT NULL REFERENCES contracts(id),
+    contract_version_id INTEGER NOT NULL REFERENCES contract_versions(id),
+    version             INTEGER NOT NULL,
+    status              TEXT    NOT NULL DEFAULT 'accepted' CHECK (status IN ('accepted')),
+    accepted_at         TEXT    NOT NULL DEFAULT (datetime('now')),
+    ip_address          TEXT,
+    user_agent          TEXT,
+    UNIQUE (booking_reference, contract_version_id)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_acceptances_contract ON contract_acceptances(contract_id);
+  CREATE INDEX IF NOT EXISTS idx_acceptances_booking ON contract_acceptances(booking_reference);
+
+  -- Historical agreements are write-once.
+  CREATE TRIGGER IF NOT EXISTS contract_versions_no_update BEFORE UPDATE ON contract_versions
+    BEGIN SELECT RAISE(ABORT, 'Published contract versions cannot be changed'); END;
+  CREATE TRIGGER IF NOT EXISTS contract_versions_no_delete BEFORE DELETE ON contract_versions
+    BEGIN SELECT RAISE(ABORT, 'Published contract versions cannot be deleted'); END;
+  CREATE TRIGGER IF NOT EXISTS contract_acceptances_no_update BEFORE UPDATE ON contract_acceptances
+    BEGIN SELECT RAISE(ABORT, 'Contract acceptances cannot be changed'); END;
+  CREATE TRIGGER IF NOT EXISTS contract_acceptances_no_delete BEFORE DELETE ON contract_acceptances
+    BEGIN SELECT RAISE(ABORT, 'Contract acceptances cannot be deleted'); END;
+`);
+
+// Admins can manage contracts. Grant with: npm run admin -- <email>
+if (!db.prepare("PRAGMA table_info(users)").all().some((c) => c.name === "is_admin")) {
+  db.exec("ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0");
+}
+
+export const q = {
+  /* ---------- accounts & sessions (the booking site's tables) ---------- */
+  userByEmail: db.prepare("SELECT * FROM users WHERE email = ?"),
+  touchLogin: db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?"),
+  setAdmin: db.prepare("UPDATE users SET is_admin = ? WHERE id = ?"),
+  insertSession: db.prepare(
+    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', ?))"
+  ),
+  sessionUser: db.prepare(`
+    SELECT u.id, u.first_name, u.last_name, u.email, u.is_admin
+    FROM sessions s JOIN users u ON u.id = s.user_id
+    WHERE s.token_hash = ? AND s.expires_at > datetime('now')
+  `),
+  deleteSession: db.prepare("DELETE FROM sessions WHERE token_hash = ?"),
+
+  /* ---------- bookings (read only) ---------- */
+  userBooking: db.prepare(`
+    SELECT reference, tour_id, slot_start, travelers, lead_name, status
+    FROM bookings WHERE reference = ? AND user_id = ?
+  `),
+  userBookings: db.prepare(`
+    SELECT reference, tour_id, slot_start, travelers, lead_name, status
+    FROM bookings WHERE user_id = ? AND status != 'cancelled'
+    ORDER BY slot_start DESC
+  `),
+  allBookings: db.prepare(`
+    SELECT b.reference, b.tour_id, b.slot_start, b.lead_name, b.user_id, u.first_name, u.last_name, u.email
+    FROM bookings b JOIN users u ON u.id = b.user_id
+    WHERE b.status != 'cancelled' ORDER BY b.slot_start, b.reference
+  `),
+  bookingExists: db.prepare("SELECT 1 FROM bookings WHERE reference = ?"),
+
+  // A note in the customer's notification bell on the booking site.
+  insertMessage: db.prepare(
+    "INSERT INTO messages (user_id, channel, sender, subject, body) VALUES (?, ?, ?, ?, ?)"
+  ),
+
+  /* ---------- contracts: customers ---------- */
+  // Active contracts with a published version that cover a booking (by its tour or its
+  // reference), each with its latest published version.
+  contractsForBooking: db.prepare(`
+    SELECT c.id, v.id AS version_id, v.version, v.title, v.body, v.published_at
+    FROM contracts c
+    JOIN contract_versions v ON v.contract_id = c.id
+     AND v.version = (SELECT MAX(version) FROM contract_versions WHERE contract_id = c.id)
+    WHERE c.status = 'active'
+      AND (c.applies_to_all = 1 OR EXISTS (
+        SELECT 1 FROM contract_links l WHERE l.contract_id = c.id
+          AND ((l.kind = 'tour' AND l.target = :tour) OR (l.kind = 'booking' AND l.target = :ref))
+      ))
+    ORDER BY c.id
+  `),
+  // Every acceptance on a booking, newest version first, with the exact text accepted.
+  bookingAcceptances: db.prepare(`
+    SELECT a.contract_id, a.contract_version_id, a.version, a.status, a.accepted_at, v.title, v.body, v.published_at
+    FROM contract_acceptances a JOIN contract_versions v ON v.id = a.contract_version_id
+    WHERE a.booking_reference = ?
+    ORDER BY a.contract_id, a.version DESC
+  `),
+  insertAcceptance: db.prepare(`
+    INSERT OR IGNORE INTO contract_acceptances
+      (user_id, booking_reference, contract_id, contract_version_id, version, ip_address, user_agent)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `),
+
+  /* ---------- contracts: admins ---------- */
+  adminContracts: db.prepare(`
+    SELECT c.id, c.title, c.body, c.status, c.applies_to_all, c.updated_at,
+           v.version, v.title AS v_title, v.body AS v_body, v.published_at,
+           (SELECT COUNT(*) FROM contract_acceptances a WHERE a.contract_version_id = v.id) AS accepted_current,
+           (SELECT COUNT(*) FROM contract_links l WHERE l.contract_id = c.id AND l.kind = 'tour') AS tour_links,
+           (SELECT COUNT(*) FROM contract_links l WHERE l.contract_id = c.id AND l.kind = 'booking') AS booking_links
+    FROM contracts c
+    LEFT JOIN contract_versions v ON v.contract_id = c.id
+     AND v.version = (SELECT MAX(version) FROM contract_versions WHERE contract_id = c.id)
+    ORDER BY c.updated_at DESC, c.id DESC
+  `),
+  contractById: db.prepare("SELECT * FROM contracts WHERE id = ?"),
+  insertContract: db.prepare(`
+    INSERT INTO contracts (title, body, status, applies_to_all, created_by) VALUES (?, ?, ?, ?, ?)
+  `),
+  updateContract: db.prepare(`
+    UPDATE contracts SET title = ?, body = ?, status = ?, applies_to_all = ?, updated_at = datetime('now')
+    WHERE id = ?
+  `),
+  contractLinks: db.prepare("SELECT kind, target FROM contract_links WHERE contract_id = ? ORDER BY kind, target"),
+  clearContractLinks: db.prepare("DELETE FROM contract_links WHERE contract_id = ?"),
+  insertContractLink: db.prepare("INSERT OR IGNORE INTO contract_links (contract_id, kind, target) VALUES (?, ?, ?)"),
+  contractVersions: db.prepare(`
+    SELECT v.id, v.version, v.title, v.body, v.published_at, u.first_name, u.last_name,
+           (SELECT COUNT(*) FROM contract_acceptances a WHERE a.contract_version_id = v.id) AS accepted
+    FROM contract_versions v LEFT JOIN users u ON u.id = v.published_by
+    WHERE v.contract_id = ? ORDER BY v.version DESC
+  `),
+  insertContractVersion: db.prepare(`
+    INSERT INTO contract_versions (contract_id, version, title, body, published_by)
+    VALUES (?, (SELECT COALESCE(MAX(version), 0) + 1 FROM contract_versions WHERE contract_id = ?), ?, ?, ?)
+  `),
+  contractAcceptances: db.prepare(`
+    SELECT a.id, a.user_id, a.booking_reference, a.version, a.status, a.accepted_at,
+           u.first_name, u.last_name, u.email
+    FROM contract_acceptances a JOIN users u ON u.id = a.user_id
+    WHERE a.contract_id = ? ORDER BY a.accepted_at DESC, a.id DESC
+  `),
+};

@@ -896,26 +896,92 @@ textarea {
 .row--3 {
   grid-template-columns: minmax(0, 1fr) 190px 150px;
 }
+/* Photo picker: a drop zone with a thumbnail, a hint and the buttons. */
 .photo-pick {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-.photo-pick img {
-  flex: none;
-  width: 160px;
-  height: 100px;
-  border-radius: 10px;
-  object-fit: cover;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border: 1.5px dashed #b9d2e6;
+  border-radius: var(--radius-sm);
   background: var(--sky-50);
+  transition: border-color 0.15s, background-color 0.15s;
 }
-.photo-pick > div {
+.photo-pick:hover,
+.photo-pick.is-dragging {
+  border-color: var(--blue);
+}
+.photo-pick.is-dragging {
+  background: #e3f1fc;
+}
+.photo-pick.has-photo {
+  border-style: solid;
+  border-color: var(--line);
+  background: var(--white);
+}
+.photo-pick.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+.field.has-error .photo-pick {
+  border-color: #d64545;
+  background: #fff7f7;
+}
+.photo-thumb {
+  flex: none;
+  position: relative;
   display: grid;
-  gap: 6px;
-  justify-items: start;
+  place-items: center;
+  width: 168px;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--white);
+  color: #7fa5c4;
+  box-shadow: inset 0 0 0 1px #dbe8f3;
 }
-.photo-pick input[type="file"] {
+.photo-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-pick.has-photo .photo-placeholder {
+  visibility: hidden;
+}
+.photo-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.photo-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.photo-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.photo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.field label.photo-choose {
+  position: relative; /* keeps the hidden file input inside the button */
   font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+  cursor: pointer;
+}
+.photo-choose:focus-within {
+  outline: 3px solid rgba(43, 143, 201, 0.4);
+  outline-offset: 2px;
 }
 .cities-head {
   display: flex;
@@ -1085,5 +1151,9 @@ textarea {
   }
   .photo-pick {
     flex-direction: column;
+    align-items: stretch;
+  }
+  .photo-thumb {
+    width: 100%;
   }
 }

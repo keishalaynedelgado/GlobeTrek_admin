@@ -86,12 +86,21 @@
           </div>
           <div class="row">
             <div class="field grow">
-              <label>Photo</label>
+              <label for="c-photo">Photo</label>
               <div class="photo-pick" data-photo="country">
-                <img alt="" hidden />
-                <div>
-                  <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a country photo" />
-                  <span class="help">Required. A wide photo works best. It's resized to 1600 pixels before upload. To change it, choose another.</span>
+                <div class="photo-thumb">
+                  <img alt="" hidden />
+                  <span class="photo-placeholder"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m21 15-4.5-4.5L7 20"/></svg></span>
+                </div>
+                <div class="photo-body">
+                  <p class="photo-title" data-photo-title>Drag a photo here, or choose one</p>
+                  <p class="photo-hint">JPEG, PNG or WebP. A wide landscape photo works best.</p>
+                  <div class="photo-buttons">
+                    <label class="btn-secondary btn-small photo-choose">
+                      <input type="file" id="c-photo" name="image" class="visually-hidden" accept="image/jpeg,image/png,image/webp" />
+                      <span data-photo-choose>Choose photo</span>
+                    </label>
+                  </div>
                 </div>
               </div>
               <span class="field-error" data-error-for="image"></span>
@@ -179,13 +188,22 @@
       </fieldset>
 
       <div class="field">
-        <label>City photo (optional)</label>
+        <label for="t-photo">City photo (optional)</label>
         <div class="photo-pick" data-photo="city">
-          <img alt="" hidden />
-          <div>
-            <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a city photo" />
-            <button type="button" class="btn-secondary btn-small" data-photo-remove hidden>Remove photo</button>
-            <span class="help">Without one, the city card uses the country's photo.</span>
+          <div class="photo-thumb">
+            <img alt="" hidden />
+            <span class="photo-placeholder"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m21 15-4.5-4.5L7 20"/></svg></span>
+          </div>
+          <div class="photo-body">
+            <p class="photo-title" data-photo-title>Drag a photo here, or choose one</p>
+            <p class="photo-hint">Without one, the city card uses the country's photo.</p>
+            <div class="photo-buttons">
+              <label class="btn-secondary btn-small photo-choose">
+                <input type="file" id="t-photo" name="image" class="visually-hidden" accept="image/jpeg,image/png,image/webp" />
+                <span data-photo-choose>Choose photo</span>
+              </label>
+              <button type="button" class="btn-secondary btn-small btn-reject" data-photo-remove hidden>Remove</button>
+            </div>
           </div>
         </div>
         <span class="field-error" data-error-for="image"></span>

@@ -69,26 +69,58 @@ function photoPicker(box, onChange) {
   const img = box.querySelector("img");
   const input = box.querySelector('input[type="file"]');
   const remove = box.querySelector("[data-photo-remove]");
+  const title = box.querySelector("[data-photo-title]");
+  const choose = box.querySelector("[data-photo-choose]");
   let value;
 
-  const show = (src) => {
+  const show = (src, fresh = false) => {
     img.hidden = !src;
     if (src) img.src = src;
     else img.removeAttribute("src");
+    box.classList.toggle("has-photo", Boolean(src));
     if (remove) remove.hidden = !src;
+    choose.textContent = src ? "Change photo" : "Choose photo";
+    title.textContent = !src ? "Drag a photo here, or choose one" : fresh ? "New photo, saved when you save" : "Current photo";
   };
 
-  input.addEventListener("change", async () => {
-    const file = input.files[0];
+  const take = async (file) => {
     if (!file) return;
+    box.classList.add("is-busy");
     try {
       value = await shrink(file);
-      show(value);
+      show(value, true);
       onChange?.("");
     } catch (err) {
       onChange?.(err.message);
+    } finally {
+      box.classList.remove("is-busy");
     }
+  };
+
+  input.addEventListener("change", async () => {
+    await take(input.files[0]);
     input.value = "";
+  });
+
+  // Drag and drop a photo onto the box.
+  let depth = 0;
+  box.addEventListener("dragenter", (e) => {
+    if (!e.dataTransfer?.types.includes("Files")) return;
+    e.preventDefault();
+    depth++;
+    box.classList.add("is-dragging");
+  });
+  box.addEventListener("dragover", (e) => {
+    if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+  });
+  box.addEventListener("dragleave", () => {
+    if (--depth <= 0) { depth = 0; box.classList.remove("is-dragging"); }
+  });
+  box.addEventListener("drop", (e) => {
+    e.preventDefault();
+    depth = 0;
+    box.classList.remove("is-dragging");
+    take(e.dataTransfer.files[0]);
   });
   remove?.addEventListener("click", () => {
     value = null;

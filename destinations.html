@@ -69,18 +69,18 @@
           <div class="row">
             <div class="field grow">
               <label for="c-name">Country</label>
-              <input id="c-name" name="name" maxlength="60" placeholder="e.g. Thailand" />
+              <input id="c-name" name="name" maxlength="60" placeholder="e.g. Thailand" required />
               <span class="field-error" data-error-for="name"></span>
             </div>
             <div class="field">
               <label for="c-region">Region</label>
-              <input id="c-region" name="region" maxlength="40" placeholder="Asia" />
+              <input id="c-region" name="region" maxlength="40" placeholder="e.g. Asia" required />
               <span class="field-error" data-error-for="region"></span>
             </div>
           </div>
           <div class="field">
             <label for="c-blurb">Card text</label>
-            <textarea id="c-blurb" name="blurb" rows="2" maxlength="300" placeholder="Golden temples, island beaches and night markets."></textarea>
+            <textarea id="c-blurb" name="blurb" rows="2" maxlength="300" placeholder="e.g. Golden temples, island beaches and night markets." required></textarea>
             <span class="help">Shown on the country's card on Tour Packages.</span>
             <span class="field-error" data-error-for="blurb"></span>
           </div>
@@ -91,15 +91,15 @@
                 <img alt="" hidden />
                 <div>
                   <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a country photo" />
-                  <button type="button" class="btn-secondary btn-small" data-photo-remove hidden>Remove photo</button>
-                  <span class="help">A wide photo works best. It's resized to 1600 pixels before upload.</span>
+                  <span class="help">Required. A wide photo works best. It's resized to 1600 pixels before upload. To change it, choose another.</span>
                 </div>
               </div>
               <span class="field-error" data-error-for="image"></span>
             </div>
             <div class="field">
-              <label for="c-tag">Photo label</label>
-              <input id="c-tag" name="tag" maxlength="20" placeholder="New" />
+              <label for="c-tag">Photo label (optional)</label>
+              <input id="c-tag" name="tag" maxlength="20" placeholder="e.g. New" />
+              <span class="help">The badge on the photo.</span>
               <span class="field-error" data-error-for="tag"></span>
             </div>
           </div>

@@ -79,12 +79,12 @@ When a customer accepts, a note also appears in their notification bell on the b
 
 Open **Destinations** in the top bar. The left list shows every country. The six that come with the booking site are marked **Built in**; the ones added here are marked **Added**.
 
-**Add a country** with **+ New Country**:
+**Add a country** with **+ New Country**. Everything is required except the photo label:
 
 - **Country** and **Region** (for example *Thailand*, *Asia*). Names must be unique.
 - **Card text**: the short line on the country's card on Tour Packages.
-- **Photo**: used on the card, at the top of the country page and on cities without their own photo. JPEG, PNG or WebP. It's resized to 1600 pixels wide in the browser before upload.
-- **Photo label**: the red badge on the card, such as *New* or *Hot Deal*. Optional.
+- **Photo**: used on the card, at the top of the country page and on cities without their own photo. JPEG, PNG or WebP. It's resized to 1600 pixels wide in the browser before upload. To change it, choose another; it can't be left empty.
+- **Photo label** (optional): the red badge on the card, such as *New* or *Hot Deal*.
 - **Show on the booking site**: untick to prepare a country before customers can see it. A visible country appears on Tour Packages once it has at least one city.
 
 Save it, then **+ Add City**. For each city:

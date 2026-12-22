@@ -2,7 +2,7 @@
 // itinerary, departure dates, seats and photos. Built-in ones are shown read-only.
 // Data: GET /api/admin/destinations and the POST routes beside it (server/destinations.js).
 import { api, currentUser, goToLogin, showAdminBar } from "./api.js";
-import { showErrors, wireFieldErrors } from "./forms.js";
+import { fieldError, showErrors, wireFieldErrors } from "./forms.js";
 
 const $ = (id) => document.getElementById(id);
 const messageBox = $("dest-message");
@@ -75,7 +75,7 @@ function photoPicker(box, onChange) {
     img.hidden = !src;
     if (src) img.src = src;
     else img.removeAttribute("src");
-    remove.hidden = !src;
+    if (remove) remove.hidden = !src;
   };
 
   input.addEventListener("change", async () => {
@@ -90,7 +90,7 @@ function photoPicker(box, onChange) {
     }
     input.value = "";
   });
-  remove.addEventListener("click", () => {
+  remove?.addEventListener("click", () => {
     value = null;
     show(null);
     onChange?.("");
@@ -98,6 +98,8 @@ function photoPicker(box, onChange) {
 
   return {
     value: () => value,
+    /** Whether a photo is showing (the saved one or a new one). */
+    has: () => !img.hidden,
     set(url) {
       value = undefined;
       input.value = "";
@@ -119,9 +121,9 @@ async function shrink(file) {
 
 const countryPhoto = photoPicker(countryForm.querySelector('[data-photo="country"]'), (msg) => {
   dirty = true;
-  showErrors(countryForm, msg ? { image: msg } : {});
+  fieldError(countryForm, "image", msg);
 });
-const cityPhoto = photoPicker(cityForm.querySelector('[data-photo="city"]'), (msg) => showErrors(cityForm, msg ? { image: msg } : {}));
+const cityPhoto = photoPicker(cityForm.querySelector('[data-photo="city"]'), (msg) => fieldError(cityForm, "image", msg));
 
 /* ---------- country list ---------- */
 const seatsLeft = (t) => t.slots.reduce((n, s) => n + (s.start > today() ? Math.max(0, s.seats - s.booked) : 0), 0);
@@ -152,7 +154,7 @@ function renderList() {
 /* ---------- country editor ---------- */
 function fillCountry(c) {
   cf.name.value = c?.name ?? "";
-  cf.region.value = c?.region ?? "Asia";
+  cf.region.value = c?.region ?? "";
   cf.blurb.value = c?.blurb ?? "";
   cf.tag.value = c?.tag ?? "";
   cf.visible.checked = c?.visible ?? true;
@@ -264,7 +266,15 @@ countryForm.addEventListener("submit", async (e) => {
     visible: cf.visible.checked,
     image: countryPhoto.value(),
   };
-  if (!data.name.trim()) return showErrors(countryForm, { name: "Enter the country's name." });
+  const missing = {};
+  if (!data.name.trim()) missing.name = "Enter the country's name.";
+  if (!data.region.trim()) missing.region = "Enter the region, for example Asia.";
+  if (!data.blurb.trim()) missing.blurb = "Enter the card text customers see on Tour Packages.";
+  if (!countryPhoto.has()) missing.image = "Add a photo of the country.";
+  if (Object.keys(missing).length) {
+    formError(countryForm, "Please fill in the highlighted fields.");
+    return showErrors(countryForm, missing);
+  }
   const body = await send("/api/admin/destinations/country", data, countryForm);
   if (!body) return;
   dirty = false;

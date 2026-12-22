@@ -93,13 +93,15 @@ export function destinationList() {
 export function saveCountry(body) {
   const errors = {};
   const name = str(body.name);
-  const region = str(body.region) || "Asia";
+  const region = str(body.region);
   const blurb = str(body.blurb);
   const tag = str(body.tag);
   if (name.length < 2) errors.name = "Enter the country's name.";
   else if (name.length > LIMITS.name) errors.name = `Keep the name under ${LIMITS.name} characters.`;
-  if (region.length > LIMITS.region) errors.region = `Keep the region under ${LIMITS.region} characters.`;
-  if (blurb.length > LIMITS.blurb) errors.blurb = `Keep the description under ${LIMITS.blurb} characters.`;
+  if (!region) errors.region = "Enter the region, for example Asia.";
+  else if (region.length > LIMITS.region) errors.region = `Keep the region under ${LIMITS.region} characters.`;
+  if (!blurb) errors.blurb = "Enter the card text customers see on Tour Packages.";
+  else if (blurb.length > LIMITS.blurb) errors.blurb = `Keep the card text under ${LIMITS.blurb} characters.`;
   if (tag.length > LIMITS.tag) errors.tag = `Keep the label under ${LIMITS.tag} characters.`;
 
   const existing = body.id ? q.catalogCountry.get(String(body.id)) : null;
@@ -110,6 +112,9 @@ export function saveCountry(body) {
   }
   const sameName = Object.values(COUNTRIES).find((c) => c.name.toLowerCase() === name.toLowerCase() && c.id !== existing?.id);
   if (sameName) errors.name = `${sameName.name} is already on the list.`;
+  // A photo is required: a new one, or the one the country already has.
+  const keepsPhoto = body.image === undefined && existing?.image_id;
+  if (!keepsPhoto && (body.image === undefined || body.image === null || body.image === "")) errors.image = "Add a photo of the country.";
   if (Object.keys(errors).length) return { status: 422, error: "Please fix the highlighted fields.", errors };
 
   return transaction(() => {

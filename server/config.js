@@ -19,4 +19,13 @@ if (!existsSync(tourFile)) {
 }
 
 // Countries and tours, straight from the booking site (Travel_agency_booking/js/booking-data.js).
-export const { TOURS, findCountry, findSlot, findTour } = await import(pathToFileURL(tourFile).href);
+// Destinations added on the Destinations page are added to these on every request
+// (catalog.refresh in server/api.js), so they always match the booking site.
+export const { COUNTRIES, TOURS, findCountry, findSlot, findTour } = await import(pathToFileURL(tourFile).href);
+
+// The booking site's reader for added destinations (Travel_agency_booking/server/catalog.js).
+const catalogFile = join(BOOKING_DIR, "server", "catalog.js");
+if (!existsSync(catalogFile)) {
+  throw new Error(`${catalogFile} is missing. Update the booking site (it adds destinations support), then restart this app.`);
+}
+export const catalog = await import(pathToFileURL(catalogFile).href);

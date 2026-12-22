@@ -4,15 +4,16 @@ Contract management for the GlobeTrek booking site, kept in its own project, sep
 
 - **Contract Management** (`/`, admins only): write the travel contracts customers accept for their bookings, publish new versions, and see who has accepted.
 - **Your Travel Contracts** (`/contract.html`, customers): customers read the contracts for their bookings and accept them.
+- **Destinations** (`/destinations.html`, admins only): the countries the agency goes to, with a photo, and the cities in each: price, nights, itinerary, departure dates and seats. They show on the booking site straight away.
 - **Payments** (`/payments.html`, admins only): payment records from the booking site. Accept a payment to take it off the booking's balance, or reject it with a message to the customer.
 - **Admin Activity** (`/activity.html`, admins only): what admins did in this app, newest first.
 
-This app has its own server, but **no database of its own**. It opens the booking site's SQLite file, which holds the accounts, bookings and payment records, and keeps its contract tables in that same file. Customers and admins log in with their booking-site accounts. Package names come from the booking site's `js/booking-data.js`.
+This app has its own server, but **no database of its own**. It opens the booking site's SQLite file, which holds the accounts, bookings and payment records, and keeps its contract tables in that same file. Customers and admins log in with their booking-site accounts. Package names come from the booking site's built-in tours in `js/booking-data.js` plus the destinations added on the Destinations page.
 
 ## Requirements
 
 - Node.js 22.13 or newer
-- The booking site in `../Travel_agency_booking`, started at least once (so its database exists)
+- The booking site in `../Travel_agency_booking`, started at least once with its current version (so its database and tables exist). Until then this app stops with a message saying so.
 
 ## Getting started
 
@@ -74,6 +75,36 @@ The booking site doesn't need to be running for this app to work, only its datab
 
 When a customer accepts, a note also appears in their notification bell on the booking site.
 
+## Destinations
+
+Open **Destinations** in the top bar. The left list shows every country. The six that come with the booking site are marked **Built in**; the ones added here are marked **Added**.
+
+**Add a country** with **+ New Country**:
+
+- **Country** and **Region** (for example *Thailand*, *Asia*). Names must be unique.
+- **Card text**: the short line on the country's card on Tour Packages.
+- **Photo**: used on the card, at the top of the country page and on cities without their own photo. JPEG, PNG or WebP. It's resized to 1600 pixels wide in the browser before upload.
+- **Photo label**: the red badge on the card, such as *New* or *Hot Deal*. Optional.
+- **Show on the booking site**: untick to prepare a country before customers can see it. A visible country appears on Tour Packages once it has at least one city.
+
+Save it, then **+ Add City**. For each city:
+
+- **Price per person** in whole US dollars, and **Nights** (1–30). The trip is nights + 1 days.
+- **Description** and **Itinerary** (one line per day).
+- **Departure dates and seats**: one row per departure, with the date it leaves and how many seats are sold online (0 = sold out). The return date is worked out from the nights. **Booked** shows seats customers have taken, and those come off automatically. Online booking closes 7 days before departure.
+- **Photo** (optional): without one the card uses the country photo.
+
+Rules that protect existing bookings:
+
+- A date with bookings can't be removed, and its seats can't go below what's booked.
+- A city with bookings can't be deleted. Hide the country instead, or set its dates to 0 seats.
+- A country can't be deleted while it has cities.
+- Hiding a country takes it off the booking site and stops new bookings for it. Existing bookings, payments and contracts are unaffected.
+
+Built-in countries and their cities can't be edited here (they're in the booking site's `js/booking-data.js`), but you can add new cities to them. Every save and delete is recorded in Admin Activity. Added cities can be chosen in a contract's **Applies to** list like any other package.
+
+The data is stored in the booking site's database (`catalog_countries`, `catalog_tours`, `catalog_slots`, `catalog_images`).
+
 ## Payments
 
 Open **Payments** in the top bar. Every payment a customer makes on the booking site arrives here as **Pending**: the downpayment or full payment when they book, and the balance when they pay it later. It doesn't count towards the booking until you accept it.
@@ -98,7 +129,7 @@ On the booking site, a customer whose payment is pending sees "Payment being con
 
 ## Admin Activity
 
-Open **Activity** in the top bar. It lists what admins did, newest first: log ins, failed log ins and log outs; accepting or rejecting a payment (with the message); creating a contract, saving changes (what changed: title, terms, status, "applies to") and publishing a version; and admin access granted or removed with `npm run admin`.
+Open **Activity** in the top bar. It lists what admins did, newest first: log ins, failed log ins and log outs; accepting or rejecting a payment (with the message); saving or deleting a country or city; creating a contract, saving changes (what changed: title, terms, status, "applies to") and publishing a version; and admin access granted or removed with `npm run admin`.
 
 Each entry shows the date and time, the admin (name, email, ID), the action, details, and the IP address and browser. Filter by action, or search by name, email, booking reference, contract title or IP. 50 entries load at a time; **Show older activity** loads more.
 
@@ -110,6 +141,7 @@ The log is append-only: the database refuses any change to, or deletion of, its 
 
 ```
 index.html          Contract Management (admins)
+destinations.html   Destinations (admins)
 payments.html       Payments (admins)
 activity.html       Admin Activity (admins)
 contract.html       Your Travel Contracts (customers)
@@ -119,6 +151,7 @@ css/
   contract.css        Customer contract page
 js/
   contracts.js        Contract Management page
+  destinations.js     Destinations page (countries, cities, departures, photos)
   payments.js         Payments page
   activity.js         Admin Activity page
   contract.js         Customer contract page
@@ -128,11 +161,12 @@ js/
   format.js           Dates
   contract-text.js    Formats contract text (headings, bullets, numbered lists)
 server/
-  api.js              /api routes: log in/out, customer contracts, admin contracts, payments, activity log
-  payments.js         Payment records and accepting them
+  api.js              /api routes: log in/out, customer contracts, admin contracts, destinations, payments, activity log
+  destinations.js     Countries and cities added by admins: checks and saving
+  payments.js         Payment records, accepting and rejecting them
   activity.js         Admin activity log: writing entries and reading them page by page
   contracts.js        Contract rules: who a contract covers, versions, acceptances
-  db.js               Opens the booking site's database, adds the contract tables
+  db.js               Opens the booking site's database, adds the contract and activity tables
   config.js           Where the booking site and its database are
   index.js            Production server
   make-admin.js       Grant / remove admin access

@@ -16,6 +16,10 @@ export const ACTIONS = {
   version_published: "Published a version",
   payment_accepted: "Accepted a payment",
   payment_rejected: "Rejected a payment",
+  country_saved: "Saved a country",
+  country_deleted: "Deleted a country",
+  tour_saved: "Saved a city",
+  tour_deleted: "Deleted a city",
   admin_granted: "Admin access granted",
   admin_removed: "Admin access removed",
 };

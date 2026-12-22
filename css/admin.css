@@ -411,6 +411,7 @@ textarea {
 /* fields */
 .field {
   display: grid;
+  align-content: start;
   gap: 4px;
   min-width: 0;
 }
@@ -883,6 +884,128 @@ textarea {
   color: #17602a;
 }
 
+/* ---------- destinations (destinations.html) ---------- */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.row--3 {
+  grid-template-columns: minmax(0, 1fr) 190px 150px;
+}
+.photo-pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.photo-pick img {
+  flex: none;
+  width: 160px;
+  height: 100px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--sky-50);
+}
+.photo-pick > div {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.photo-pick input[type="file"] {
+  font-size: 13px;
+}
+.cities-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #e9f0f6;
+}
+.city-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+.city {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--sky-50);
+}
+.city div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.city strong {
+  color: var(--navy);
+}
+.city span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.departures {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  border: none;
+}
+.departures legend {
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.departures .table-wrap {
+  width: 100%;
+}
+.departures .table td {
+  vertical-align: middle;
+}
+.departures input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--text);
+}
+.departures input:focus {
+  outline: none;
+  border-color: var(--blue);
+}
+.departures .slot-seats {
+  width: 84px;
+}
+.slot-remove {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  font-size: 18px;
+  color: var(--danger);
+  background: transparent;
+  cursor: pointer;
+}
+.slot-remove:hover {
+  background: #fdf0f0;
+}
+.slot-remove:disabled {
+  color: var(--line);
+  cursor: not-allowed;
+  background: transparent;
+}
+.note code {
+  font-size: 12.5px;
+}
+
 /* ---------- small screens ---------- */
 /* ---------- activity log (activity.html) ---------- */
 .activity {
@@ -956,7 +1079,11 @@ textarea {
   .activity-tools .field {
     flex: 1 1 100%;
   }
-  .row {
+  .row,
+  .row--3 {
     grid-template-columns: 1fr;
+  }
+  .photo-pick {
+    flex-direction: column;
   }
 }

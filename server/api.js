@@ -1,5 +1,5 @@
 // API for the admin app: log in / out, the customer contract page, Contract Management,
-// Payments and the Activity Log.
+// Payments, Destinations and Admin Activity.
 // Exported as a connect-style middleware so it runs inside the Vite dev server
 // (vite.config.js) and the production server (server/index.js).
 //
@@ -8,7 +8,9 @@
 // booking site is logged in here too.
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { q } from "./db.js";
+import { db, q } from "./db.js";
+import { catalog } from "./config.js";
+import { BODY_LIMIT, deleteCountry, deleteTour, destinationList, saveCountry, saveTour } from "./destinations.js";
 import { activityPage, logActivity } from "./activity.js";
 import { MAX_NOTE, acceptPayment, paymentList, rejectPayment } from "./payments.js";
 import {
@@ -329,7 +331,41 @@ async function adminRejectPayment(req, res) {
   send(res, 200, result);
 }
 
+/* ---------- admins: Destinations (destinations.html) ---------- */
+// GET /api/admin/destinations → every country with its cities and dates.
+function adminDestinations(req, res) {
+  if (!requireAdmin(req, res)) return;
+  send(res, 200, destinationList());
+}
+
+/** POST handlers for Destinations: run the change, log it, reply with the new list. */
+const destinationRoute = (change, log) => async (req, res) => {
+  const admin = requireAdmin(req, res);
+  if (!admin) return;
+  const result = change(await readJson(req, BODY_LIMIT));
+  if (result.error) return send(res, result.status, { error: result.error, errors: result.errors });
+  catalog.refresh(db);
+  const [action, opts] = log(result);
+  logActivity(admin, action, { ...opts, ...origin(req) });
+  send(res, 200, { ...destinationList(), saved: result });
+};
+// Activity entries: [action, { details }]
+const withDetails = (action, details) => [action, { details }];
+
 const routes = {
+  "GET /api/admin/destinations": adminDestinations,
+  // { id?, name, region, blurb, tag, visible, image? }
+  "POST /api/admin/destinations/country": destinationRoute(saveCountry, (r) =>
+    withDetails("country_saved", `${r.created ? "Added" : "Updated"} ${r.name}`)),
+  "POST /api/admin/destinations/country/delete": destinationRoute((b) => deleteCountry(b.id), (r) =>
+    withDetails("country_deleted", `Deleted ${r.name}`)),
+  // { id?, country, city, price, nights, blurb, itinerary, slots: [{ start, seats }], image? }
+  "POST /api/admin/destinations/tour": destinationRoute(saveTour, (r) =>
+    withDetails("tour_saved", `${r.created ? "Added" : "Updated"} ${r.city}, ${r.countryName} · ${r.dates} departure date${r.dates === 1 ? "" : "s"}`)),
+  "POST /api/admin/destinations/tour/delete": destinationRoute((b) => deleteTour(b.id), (r) =>
+    withDetails("tour_deleted", `Deleted ${r.city}, ${r.countryName}`)),
+  "GET /api/catalog/image": (req, res) => catalog.sendImage(db, req, res), // photos, same URL as on the booking site
+
   "POST /api/login": login,
   "POST /api/logout": logout,
   "GET /api/me": me,
@@ -354,6 +390,7 @@ export async function apiMiddleware(req, res, next) {
   if (!handler) return send(res, 404, { error: "Not found." });
 
   try {
+    catalog.refresh(db); // destinations may have changed (here or on the booking site)
     await handler(req, res);
   } catch (err) {
     if (err.status) return send(res, err.status, { error: err.message });

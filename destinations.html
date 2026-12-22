@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Destinations — GlobeTrek Admin</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/assets/favicon.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand" aria-label="GlobeTrek Admin home">
+      <img src="/assets/logo-horizontal.png" alt="GlobeTrek Booking" width="710" height="200" />
+      <span class="brand-tag">Admin</span>
+    </a>
+    <nav class="topnav" aria-label="Admin">
+      <a href="/">Contracts</a>
+      <a href="/destinations.html" aria-current="page">Destinations</a>
+      <a href="/payments.html">Payments</a>
+      <a href="/activity.html">Activity</a>
+    </nav>
+    <div class="topbar-user" id="topbar-user" hidden>
+      <span data-admin-name></span>
+      <button type="button" class="btn-secondary btn-small" data-logout>Log Out</button>
+    </div>
+  </header>
+
+  <!-- Countries and city tours on the booking site (js/destinations.js) -->
+  <main class="page">
+    <header class="page-top">
+      <div>
+        <p class="kicker">Admin</p>
+        <h1>Destinations</h1>
+        <p class="lead">The countries the agency goes to, the cities in each, and their departure dates, seats, nights and prices. Changes show on the booking site straight away.</p>
+      </div>
+      <button type="button" class="btn-primary" id="new-country" hidden>+ New Country</button>
+    </header>
+
+    <!-- Loading / not an admin / server down -->
+    <div class="message" id="dest-message" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Loading destinations…</p>
+    </div>
+
+    <div class="layout" id="dest-layout" hidden>
+      <!-- Country list -->
+      <aside class="list" aria-label="Countries">
+        <ul class="items" id="country-list"></ul>
+      </aside>
+
+      <!-- Country editor -->
+      <section class="editor" aria-labelledby="country-title">
+        <header class="editor-head">
+          <div>
+            <h2 id="country-title" tabindex="-1">New country</h2>
+            <p class="state" id="country-state"></p>
+            <p class="flash" id="flash" role="status"></p>
+          </div>
+        </header>
+
+        <p class="note" id="builtin-note" hidden>This is a built-in country: its details and built-in cities are set in the booking site's code (<code>js/booking-data.js</code>). You can add new cities to it below.</p>
+
+        <!-- An added country -->
+        <form class="panel" id="country-form" novalidate>
+          <div class="row">
+            <div class="field grow">
+              <label for="c-name">Country</label>
+              <input id="c-name" name="name" maxlength="60" placeholder="e.g. Thailand" />
+              <span class="field-error" data-error-for="name"></span>
+            </div>
+            <div class="field">
+              <label for="c-region">Region</label>
+              <input id="c-region" name="region" maxlength="40" placeholder="Asia" />
+              <span class="field-error" data-error-for="region"></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="c-blurb">Card text</label>
+            <textarea id="c-blurb" name="blurb" rows="2" maxlength="300" placeholder="Golden temples, island beaches and night markets."></textarea>
+            <span class="help">Shown on the country's card on Tour Packages.</span>
+            <span class="field-error" data-error-for="blurb"></span>
+          </div>
+          <div class="row">
+            <div class="field grow">
+              <label>Photo</label>
+              <div class="photo-pick" data-photo="country">
+                <img alt="" hidden />
+                <div>
+                  <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a country photo" />
+                  <button type="button" class="btn-secondary btn-small" data-photo-remove hidden>Remove photo</button>
+                  <span class="help">A wide photo works best. It's resized to 1600 pixels before upload.</span>
+                </div>
+              </div>
+              <span class="field-error" data-error-for="image"></span>
+            </div>
+            <div class="field">
+              <label for="c-tag">Photo label</label>
+              <input id="c-tag" name="tag" maxlength="20" placeholder="New" />
+              <span class="field-error" data-error-for="tag"></span>
+            </div>
+          </div>
+          <label class="choice"><input type="checkbox" name="visible" checked /> Show on the booking site</label>
+          <p class="help">Untick to prepare a country before customers can see it. It shows on Tour Packages once it has at least one city.</p>
+
+          <p class="form-error" data-error="form" role="alert"></p>
+          <div class="actions">
+            <button type="button" class="btn-secondary btn-reject" id="delete-country" hidden>Delete Country</button>
+            <button type="submit" class="btn-primary" id="save-country">Save Country</button>
+          </div>
+        </form>
+
+        <!-- Cities -->
+        <div class="panel cities" id="cities" hidden>
+          <div class="cities-head">
+            <h3 class="h3">Cities</h3>
+            <button type="button" class="btn-primary btn-small" id="add-city">+ Add City</button>
+          </div>
+          <ul class="city-list" id="city-list"></ul>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Add / edit a city -->
+  <dialog class="dialog" id="city-dialog" aria-labelledby="city-heading">
+    <header class="dialog-head">
+      <div>
+        <p class="kicker" id="city-kicker"></p>
+        <h2 id="city-heading"></h2>
+      </div>
+      <button type="button" class="close" data-close aria-label="Close">×</button>
+    </header>
+    <form class="panel" id="city-form" novalidate>
+      <div class="row row--3">
+        <div class="field grow">
+          <label for="t-city">City</label>
+          <input id="t-city" name="city" maxlength="60" placeholder="e.g. Bangkok" />
+          <span class="field-error" data-error-for="city"></span>
+        </div>
+        <div class="field">
+          <label for="t-price">Price per person (USD)</label>
+          <input id="t-price" name="price" type="number" min="1" step="1" inputmode="numeric" />
+          <span class="field-error" data-error-for="price"></span>
+        </div>
+        <div class="field">
+          <label for="t-nights">Nights</label>
+          <input id="t-nights" name="nights" type="number" min="1" max="30" step="1" inputmode="numeric" />
+          <span class="help" id="days-hint"></span>
+          <span class="field-error" data-error-for="nights"></span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="t-blurb">Description</label>
+        <textarea id="t-blurb" name="blurb" rows="2" maxlength="300" placeholder="The Grand Palace, floating markets and rooftop views."></textarea>
+        <span class="field-error" data-error-for="blurb"></span>
+      </div>
+      <div class="field">
+        <label for="t-itinerary">Itinerary</label>
+        <textarea id="t-itinerary" name="itinerary" rows="5" placeholder="Arrive in Bangkok and check in.&#10;Grand Palace and Wat Pho.&#10;…"></textarea>
+        <span class="help" id="itinerary-hint">One line per day.</span>
+        <span class="field-error" data-error-for="itinerary"></span>
+      </div>
+
+      <fieldset class="departures">
+        <legend>Departure dates and seats</legend>
+        <p class="help">Seats offered online on each date (0 = sold out). Seats customers book are taken off automatically. Online booking closes 7 days before departure.</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Departs</th><th scope="col">Returns</th><th scope="col">Seats</th><th scope="col">Booked</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
+            <tbody id="slot-rows"></tbody>
+          </table>
+        </div>
+        <button type="button" class="btn-secondary btn-small" id="add-slot">+ Add date</button>
+        <span class="field-error" data-error-for="slots"></span>
+      </fieldset>
+
+      <div class="field">
+        <label>City photo (optional)</label>
+        <div class="photo-pick" data-photo="city">
+          <img alt="" hidden />
+          <div>
+            <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a city photo" />
+            <button type="button" class="btn-secondary btn-small" data-photo-remove hidden>Remove photo</button>
+            <span class="help">Without one, the city card uses the country's photo.</span>
+          </div>
+        </div>
+        <span class="field-error" data-error-for="image"></span>
+      </div>
+
+      <p class="form-error" data-error="form" role="alert"></p>
+      <footer class="actions">
+        <button type="button" class="btn-secondary btn-reject" id="delete-city" hidden>Delete City</button>
+        <button type="button" class="btn-secondary" data-close>Cancel</button>
+        <button type="submit" class="btn-primary" id="save-city">Save City</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script type="module" src="/js/destinations.js"></script>
+</body>
+</html>

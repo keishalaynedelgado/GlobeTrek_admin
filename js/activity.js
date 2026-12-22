@@ -14,7 +14,7 @@ const moreBtn = $("load-more");
 const errorLine = $("activity-error");
 
 // Actions that went wrong get a warning colour.
-const WARN = new Set(["login_failed", "admin_removed", "payment_rejected"]);
+const WARN = new Set(["login_failed", "admin_removed", "payment_rejected", "country_deleted", "tour_deleted"]);
 
 let lastId = 0; // id of the oldest row shown, for "Show older activity"
 let loading = 0; // bumps on each new search, so a slow older response can't overwrite a newer one

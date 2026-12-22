@@ -27,6 +27,7 @@ export default defineConfig({
         contracts: page("./index.html"),
         activity: page("./activity.html"),
         payments: page("./payments.html"),
+        destinations: page("./destinations.html"),
         login: page("./login.html"),
         customerContracts: page("./contract.html"),
       },

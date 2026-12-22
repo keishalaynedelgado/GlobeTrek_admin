@@ -122,6 +122,14 @@ db.exec(`
     BEGIN SELECT RAISE(ABORT, 'Activity log entries cannot be deleted'); END;
 `);
 
+// Destinations added on the Destinations page: tables made by the booking site (Travel_agency_booking/server/db.js).
+const catalogTables = ["catalog_images", "catalog_countries", "catalog_tours", "catalog_slots"];
+if (catalogTables.some((t) => !tables.has(t))) {
+  throw new Error(
+    `${DB_PATH} has no destination tables yet. Update the booking site and start it once (npm run dev in Travel_agency_booking), then restart this app.`
+  );
+}
+
 // Admins can manage contracts. Grant with: npm run admin -- <email>
 if (!db.prepare("PRAGMA table_info(users)").all().some((c) => c.name === "is_admin")) {
   db.exec("ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0");
@@ -270,6 +278,44 @@ export const q = {
   markBalancePaid: db.prepare(`
     UPDATE bookings SET balance_paid_at = datetime('now'), balance_method = ?, balance_card_last4 = ? WHERE reference = ?
   `),
+
+  /* ---------- destinations (the booking site's catalog_* tables) ---------- */
+  catalogCountry: db.prepare("SELECT * FROM catalog_countries WHERE id = ?"),
+  insertCatalogCountry: db.prepare(`
+    INSERT INTO catalog_countries (id, name, region, blurb, tag, image_id, visible) VALUES (:id, :name, :region, :blurb, :tag, :imageId, :visible)
+  `),
+  updateCatalogCountry: db.prepare(`
+    UPDATE catalog_countries SET name = :name, region = :region, blurb = :blurb, tag = :tag, image_id = :imageId,
+      visible = :visible, updated_at = datetime('now') WHERE id = :id
+  `),
+  deleteCatalogCountry: db.prepare("DELETE FROM catalog_countries WHERE id = ?"),
+  catalogTour: db.prepare("SELECT * FROM catalog_tours WHERE id = ?"),
+  catalogToursIn: db.prepare("SELECT COUNT(*) AS n FROM catalog_tours WHERE country_id = ?"),
+  insertCatalogTour: db.prepare(`
+    INSERT INTO catalog_tours (id, country_id, city, price, nights, blurb, itinerary, image_id)
+    VALUES (:id, :country, :city, :price, :nights, :blurb, :itinerary, :imageId)
+  `),
+  updateCatalogTour: db.prepare(`
+    UPDATE catalog_tours SET city = :city, price = :price, nights = :nights, blurb = :blurb, itinerary = :itinerary,
+      image_id = :imageId, updated_at = datetime('now') WHERE id = :id
+  `),
+  deleteCatalogTour: db.prepare("DELETE FROM catalog_tours WHERE id = ?"),
+  clearCatalogSlots: db.prepare("DELETE FROM catalog_slots WHERE tour_id = ?"),
+  insertCatalogSlot: db.prepare("INSERT INTO catalog_slots (tour_id, start, seats) VALUES (?, ?, ?)"),
+  insertCatalogImage: db.prepare("INSERT INTO catalog_images (mime, data) VALUES (?, ?)"),
+  // A photo no country or tour uses any more.
+  deleteUnusedImage: db.prepare(`
+    DELETE FROM catalog_images WHERE id = :id
+      AND NOT EXISTS (SELECT 1 FROM catalog_countries WHERE image_id = :id)
+      AND NOT EXISTS (SELECT 1 FROM catalog_tours WHERE image_id = :id)
+  `),
+  // Seats booked per departure, and bookings per tour (any status), so admins can't remove
+  // dates or tours customers have booked.
+  bookedSeats: db.prepare(`
+    SELECT tour_id, slot_start, SUM(travelers) AS seats FROM bookings WHERE status != 'cancelled' GROUP BY tour_id, slot_start
+  `),
+  tourBookingCount: db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE tour_id = ?"),
+  clearTourLinks: db.prepare("DELETE FROM contract_links WHERE kind = 'tour' AND target = ?"),
 
   /* ---------- activity log ---------- */
   insertActivity: db.prepare(`

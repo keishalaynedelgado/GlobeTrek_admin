@@ -1,5 +1,5 @@
 // Destinations (destinations.html): add countries and the cities in them, with price, nights,
-// itinerary, departure dates, seats and photos. Built-in ones are shown read-only.
+// itinerary, departure dates, seats and photos. Every package on the booking site comes from here.
 // Data: GET /api/admin/destinations and the POST routes beside it (server/destinations.js).
 import { api, currentUser, goToLogin, showAdminBar } from "./api.js";
 import { fieldError, showErrors, wireFieldErrors } from "./forms.js";
@@ -15,7 +15,6 @@ const stateLine = $("country-state");
 const flash = $("flash");
 const countryForm = $("country-form");
 const cf = countryForm.elements;
-const builtinNote = $("builtin-note");
 const citiesBox = $("cities");
 const cityList = $("city-list");
 const dlg = $("city-dialog");
@@ -171,7 +170,7 @@ function renderList() {
     const top = el("span", "item-top");
     top.append(
       el("strong", null, c.name),
-      c.builtIn ? el("span", "pill pill--archived", "Built in") : !c.visible ? el("span", "pill pill--pending", "Hidden") : el("span", "pill pill--accepted", "Added")
+      c.visible ? el("span", "pill pill--accepted", "Shown") : el("span", "pill pill--pending", "Hidden")
     );
     const cities = c.tours.map((t) => t.city);
     btn.append(top, el("span", "item-meta", cities.length ? `${plural(cities.length, "city")}: ${cities.join(", ")}` : "No cities yet"));
@@ -182,6 +181,7 @@ function renderList() {
     li.append(btn);
     listEl.append(li);
   }
+  if (!countries.length) listEl.append(el("li", "items-empty", "No countries yet. Add the first one with + New Country."));
 }
 
 /* ---------- region dropdown ---------- */
@@ -214,7 +214,7 @@ function setCountry(value) {
     if (!opt.value) continue;
     const other = taken.get(countryKey(opt.value));
     opt.disabled = Boolean(other);
-    opt.text = other ? `${opt.value} (${other.builtIn ? "built in" : "already added"})` : opt.value;
+    opt.text = other ? `${opt.value} (already added)` : opt.value;
   }
   selectValue(cf.name, value, COUNTRY_NAMES);
 }
@@ -246,13 +246,9 @@ function renderCountry() {
   heading.textContent = c ? c.name : "New country";
   stateLine.textContent = !c
     ? "Not saved yet. Save the country, then add its cities."
-    : c.builtIn
-      ? `Built in · ${plural(c.tours.length, "city")}`
-      : `${c.visible ? "Shown on the booking site" : "Hidden from the booking site"} · ${plural(c.tours.length, "city")}` +
+    : `${c.visible ? "Shown on the booking site" : "Hidden from the booking site"} · ${plural(c.tours.length, "city")}` +
         (c.visible && !c.tours.length ? " · add a city so it appears on Tour Packages" : "");
-  builtinNote.hidden = !c?.builtIn;
-  countryForm.hidden = Boolean(c?.builtIn);
-  $("delete-country").hidden = !c || c.builtIn;
+  $("delete-country").hidden = !c;
   citiesBox.hidden = !c;
   if (c) renderCities();
   renderList();
@@ -280,13 +276,10 @@ function renderCities() {
       )
     );
     li.append(text);
-    if (t.builtIn) li.append(el("span", "pill pill--archived", "Built in"));
-    else {
-      const edit = el("button", "btn-secondary btn-small", "Edit");
-      edit.type = "button";
-      edit.addEventListener("click", () => openCity(t));
-      li.append(edit);
-    }
+    const edit = el("button", "btn-secondary btn-small", "Edit");
+    edit.type = "button";
+    edit.addEventListener("click", () => openCity(t));
+    li.append(edit);
     cityList.append(li);
   }
 }

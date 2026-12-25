@@ -1,8 +1,6 @@
 // Destinations: countries the agency goes to, the cities (tours) in each, their departure
-// dates and seats, nights, price and photos. Built-in ones live in the booking site's code
-// (Travel_agency_booking/js/booking-data.js) and are read-only here. Countries and cities
-// added here are stored in the booking site's database (catalog_* tables) and show on the
-// booking site at once. A new city can also be added to a built-in country.
+// dates and seats, nights, price and photos. Every package on the booking site is added here:
+// they're stored in the booking site's database (catalog_* tables) and show there at once.
 import { db, q } from "./db.js";
 import { COUNTRIES, TOURS, catalog, findCountry, findTour } from "./config.js";
 import { COUNTRY_NAMES, REGIONS, countryKey } from "../js/regions.js";
@@ -54,21 +52,22 @@ function readImage(value) {
 }
 
 /* ---------- list ---------- */
-/** Every country, built-in and added, with its cities, dates and seats booked. */
+const listed = () => Object.values(COUNTRIES);
+
+/** Every added country, with its cities, dates and seats booked. */
 export function destinationList() {
   const booked = new Map();
   for (const b of q.bookedSeats.all()) booked.set(`${b.tour_id}|${b.slot_start}`, Number(b.seats));
   const added = new Map(catalog.readCatalog(db).countries.map((c) => [c.id, c]));
 
-  const countries = Object.values(COUNTRIES).map((c) => ({
+  const countries = listed().map((c) => ({
     id: c.id,
     name: c.name,
     region: c.region,
     blurb: c.blurb ?? "",
     tag: c.tag ?? "",
-    image: c.builtIn ? null : added.get(c.id)?.image ?? null, // built-in photos are files of the booking site
-    visible: c.builtIn ? true : added.get(c.id)?.visible ?? true,
-    builtIn: Boolean(c.builtIn),
+    image: added.get(c.id)?.image ?? null,
+    visible: added.get(c.id)?.visible ?? true,
     tours: Object.values(TOURS)
       .filter((t) => t.country === c.id)
       .map((t) => ({
@@ -78,14 +77,11 @@ export function destinationList() {
         nights: t.nights,
         blurb: t.blurb ?? "",
         itinerary: t.itinerary ?? [],
-        image: t.builtIn ? null : t.photo ?? null,
-        builtIn: Boolean(t.builtIn),
+        image: t.photo ?? null,
         bookings: Number(q.tourBookingCount.get(t.id).n),
         slots: t.slots.map((s) => ({ start: s.start, end: s.end, seats: s.seats, booked: booked.get(`${t.id}|${s.start}`) ?? 0 })),
       })),
   }));
-  // Added countries first (newest last), then the built-in ones.
-  countries.sort((a, b) => Number(a.builtIn) - Number(b.builtIn));
   return { countries };
 }
 
@@ -102,11 +98,7 @@ export function saveCountry(body) {
   if (tag.length > LIMITS.tag) errors.tag = `Keep the label under ${LIMITS.tag} characters.`;
 
   const existing = body.id ? q.catalogCountry.get(String(body.id)) : null;
-  if (body.id && !existing) {
-    return findCountry(body.id)?.builtIn
-      ? { status: 403, error: "Built-in countries are edited in the booking site's code (js/booking-data.js)." }
-      : { status: 404, error: "That country no longer exists." };
-  }
+  if (body.id && !existing) return { status: 404, error: "That country no longer exists." };
   // A country from the list, or the name it already has (saved before the list existed).
   if (!name) errors.name = "Choose a country.";
   else if (!COUNTRY_NAMES.includes(name) && name !== existing?.name) errors.name = "Choose a country from the list.";
@@ -115,7 +107,7 @@ export function saveCountry(body) {
   if (!region) errors.region = "Choose a region.";
   else if (!REGIONS.includes(region) && region !== existing?.region) errors.region = "Choose a region from the list.";
   else if (region.length > LIMITS.region) errors.region = `Keep the region under ${LIMITS.region} characters.`;
-  const sameName = Object.values(COUNTRIES).find((c) => countryKey(c.name) === countryKey(name) && c.id !== existing?.id);
+  const sameName = listed().find((c) => countryKey(c.name) === countryKey(name) && c.id !== existing?.id);
   if (sameName && !errors.name) errors.name = `${sameName.name} is already on the list.`;
   // A photo is required: a new one, or the one the country already has.
   const keepsPhoto = body.image === undefined && existing?.image_id;
@@ -142,7 +134,7 @@ export function saveCountry(body) {
 /** Deletes an added country that has no cities left. */
 export function deleteCountry(id) {
   const c = q.catalogCountry.get(String(id));
-  if (!c) return findCountry(id)?.builtIn ? { status: 403, error: "Built-in countries can't be deleted here." } : { status: 404, error: "That country no longer exists." };
+  if (!c) return { status: 404, error: "That country no longer exists." };
   if (q.catalogToursIn.get(c.id).n) return { status: 409, error: `Delete ${c.name}'s cities first.` };
   return transaction(() => {
     q.deleteCatalogCountry.run(c.id);
@@ -156,11 +148,7 @@ export function deleteCountry(id) {
 export function saveTour(body) {
   const errors = {};
   const existing = body.id ? q.catalogTour.get(String(body.id)) : null;
-  if (body.id && !existing) {
-    return findTour(body.id)?.builtIn
-      ? { status: 403, error: "Built-in cities are edited in the booking site's code (js/booking-data.js)." }
-      : { status: 404, error: "That city no longer exists." };
-  }
+  if (body.id && !existing) return { status: 404, error: "That city no longer exists." };
   const countryId = existing?.country_id ?? String(body.country ?? "");
   const country = findCountry(countryId);
   if (!country) return { status: 404, error: "That country no longer exists." };
@@ -233,7 +221,7 @@ export function saveTour(body) {
 /** Deletes an added city that nobody has booked. */
 export function deleteTour(id) {
   const t = q.catalogTour.get(String(id));
-  if (!t) return findTour(id)?.builtIn ? { status: 403, error: "Built-in cities can't be deleted here." } : { status: 404, error: "That city no longer exists." };
+  if (!t) return { status: 404, error: "That city no longer exists." };
   const n = q.tourBookingCount.get(t.id).n;
   if (n) return { status: 409, error: `${t.city} has ${n} booking${n === 1 ? "" : "s"}, so it can't be deleted. Set its dates to 0 seats to stop new bookings.` };
   return transaction(() => {

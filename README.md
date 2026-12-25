@@ -9,7 +9,7 @@ Contract management for the GlobeTrek booking site, kept in its own project, sep
 - **Payments** (`/payments.html`, admins only): payment records from the booking site. Accept a payment to take it off the booking's balance, or reject it with a message to the customer.
 - **Admin Activity** (`/activity.html`, admins only): what admins did in this app, newest first.
 
-This app has its own server, but **no database of its own**. It opens the booking site's SQLite file, which holds the accounts, bookings and payment records, and keeps its contract tables in that same file. Customers and admins log in with their booking-site accounts. Package names come from the booking site's built-in tours in `js/booking-data.js` plus the destinations added on the Destinations page.
+This app has its own server, but **no database of its own**. It opens the booking site's SQLite file, which holds the accounts, bookings and payment records, and keeps its contract tables in that same file. Customers and admins log in with their booking-site accounts. Every package on the booking site is added on the Destinations page.
 
 ## Requirements
 
@@ -78,11 +78,11 @@ When a customer accepts, a note also appears in their notification bell on the b
 
 ## Destinations
 
-Open **Destinations** in the top bar. The left list shows every country. The six that come with the booking site are marked **Built in**; the ones added here are marked **Added**.
+Open **Destinations** in the top bar. Every country and city on the booking site's Tour Packages page is added here. The left list shows each country, marked **Shown** or **Hidden**.
 
 **Add a country** with **+ New Country**. Everything is required except the photo label:
 
-- **Country**: picked from a list of 212 countries and popular territories (A to Z; type the first letters to jump). Choosing one fills in its usual region. Countries already on the page, built-in or added, are greyed out (*South Korea* counts as the built-in *Korea*).
+- **Country**: picked from a list of 212 countries and popular territories (A to Z; type the first letters to jump). Choosing one fills in its usual region. Countries already on the page are greyed out.
 - **Region**: picked from a list of world regions, grouped by continent: a whole continent (*All of Asia*, shown as *Asia*) or a part of it (*Southeast Asia*). It shows as the red badge on the country's city cards. Both lists are in `js/regions.js`.
 - **Card text**: the short line on the country's card on Tour Packages.
 - **Photo**: used on the card, at the top of the country page and on cities without their own photo. JPEG, PNG or WebP. It's resized to 1600 pixels wide in the browser before upload. To change it, choose another; it can't be left empty.
@@ -103,7 +103,7 @@ Rules that protect existing bookings:
 - A country can't be deleted while it has cities.
 - Hiding a country takes it off the booking site and stops new bookings for it. Existing bookings, payments and contracts are unaffected.
 
-Built-in countries and their cities can't be edited here (they're in the booking site's `js/booking-data.js`), but you can add new cities to them. Every save and delete is recorded in Admin Activity. Added cities can be chosen in a contract's **Applies to** list like any other package.
+Every save and delete is recorded in Admin Activity. Added cities can be chosen in a contract's **Applies to** list like any other package.
 
 The data is stored in the booking site's database (`catalog_countries`, `catalog_tours`, `catalog_slots`, `catalog_images`).
 

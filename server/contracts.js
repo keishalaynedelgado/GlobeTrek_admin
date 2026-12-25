@@ -123,8 +123,10 @@ export function acceptContract(user, b, contractId, version, meta) {
 
 /* =================== admin side =================== */
 
+// Every tour on the Destinations page.
 export const tourOptions = () =>
-  Object.values(TOURS).map((t) => ({ id: t.id, city: t.city, country: findCountry(t.country)?.name ?? t.country }));
+  Object.values(TOURS)
+    .map((t) => ({ id: t.id, city: t.city, country: findCountry(t.country)?.name ?? t.country }));
 
 /** Checks an admin's contract form. Returns { data, errors } (errors empty when valid). */
 export function readContractInput(body) {

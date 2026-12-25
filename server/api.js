@@ -294,6 +294,31 @@ function adminPayments(req, res) {
   send(res, 200, paymentList(new URL(req.url, "http://localhost").searchParams.get("status") || ""));
 }
 
+// GET /api/admin/passport-photo?ref=GT-XXXXXX → the lead traveler's passport photo for a booking.
+// Admins only, never cached. Each admin's first look at a booking's passport (per 30 minutes) is
+// written to the activity log.
+const passportViews = new Map(); // "adminId|ref" → last logged (ms)
+function adminPassportPhoto(req, res) {
+  const admin = requireAdmin(req, res);
+  if (!admin) return;
+  const ref = String(new URL(req.url, "http://localhost").searchParams.get("ref") || "").toUpperCase();
+  const photo = /^GT-[A-Z0-9]{6}$/.test(ref) ? q.passportPhoto.get(ref) : null;
+  if (!photo) return send(res, 404, { error: "There's no passport photo for this booking." });
+
+  const key = `${admin.id}|${ref}`;
+  if (!(Date.now() - (passportViews.get(key) ?? 0) < 30 * 60_000)) {
+    passportViews.set(key, Date.now());
+    logActivity(admin, "passport_viewed", { details: `Passport photo for ${ref}`, ref, ...origin(req) });
+  }
+  res.statusCode = 200;
+  res.setHeader("Content-Type", photo.mime);
+  res.setHeader("Content-Length", photo.data.length);
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Security-Policy", "default-src 'none'");
+  res.end(Buffer.from(photo.data));
+}
+
 // POST /api/admin/payments/accept { id } → accepts a pending payment and takes it off the booking's balance.
 async function adminAcceptPayment(req, res) {
   const admin = requireAdmin(req, res);
@@ -411,6 +436,7 @@ const routes = {
   "POST /api/admin/contract/publish": adminSaveContract(true),
   "GET /api/admin/activity": adminActivity,
   "GET /api/admin/payments": adminPayments,
+  "GET /api/admin/passport-photo": adminPassportPhoto,
   "POST /api/admin/payments/accept": adminAcceptPayment,
   "POST /api/admin/payments/reject": adminRejectPayment,
 };

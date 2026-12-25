@@ -137,6 +137,13 @@ if (!tables.has("faq_topics") || !tables.has("faq_items")) {
   );
 }
 
+// Passport photos customers upload when booking: a table made by the booking site.
+if (!tables.has("passport_photos")) {
+  throw new Error(
+    `${DB_PATH} has no passport photo table yet. Update the booking site and start it once (npm run dev in Travel_agency_booking), then restart this app.`
+  );
+}
+
 // Admins can manage contracts. Grant with: npm run admin -- <email>
 if (!db.prepare("PRAGMA table_info(users)").all().some((c) => c.name === "is_admin")) {
   db.exec("ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0");
@@ -252,6 +259,8 @@ export const q = {
   payments: db.prepare(`
     SELECT p.*, b.tour_id, b.slot_start, b.travelers, b.lead_name, b.total_cents, b.paid_cents,
            b.status AS booking_status, b.balance_due,
+           b.email AS traveler_email, b.phone, b.birth_date, b.nationality, b.gender, b.passport_no, b.passport_expiry,
+           EXISTS (SELECT 1 FROM passport_photos pp WHERE pp.booking_reference = b.reference) AS has_passport_photo,
            u.first_name, u.last_name, u.email,
            a.first_name AS admin_first, a.last_name AS admin_last
     FROM payments p
@@ -264,6 +273,8 @@ export const q = {
   paymentCounts: db.prepare("SELECT status, COUNT(*) AS n, SUM(amount_cents) AS cents FROM payments GROUP BY status"),
   paymentById: db.prepare("SELECT * FROM payments WHERE id = ?"),
   bookingByRef: db.prepare("SELECT * FROM bookings WHERE reference = ?"),
+  // The lead traveler's passport photo (admins only; the booking site never serves it).
+  passportPhoto: db.prepare("SELECT mime, data FROM passport_photos WHERE booking_reference = ?"),
   // The status check makes a double click a no-op (changes = 0).
   acceptPayment: db.prepare(`
     UPDATE payments SET status = 'accepted', accepted_at = datetime('now'), accepted_by = ?

@@ -16,6 +16,7 @@ export const ACTIONS = {
   version_published: "Published a version",
   payment_accepted: "Accepted a payment",
   payment_rejected: "Rejected a payment",
+  passport_viewed: "Viewed a passport photo",
   country_saved: "Saved a country",
   country_deleted: "Deleted a country",
   tour_saved: "Saved a city",

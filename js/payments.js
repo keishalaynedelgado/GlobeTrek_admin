@@ -18,6 +18,7 @@ const rejectForm = $("reject-form");
 const rejectNote = $("reject-note");
 const rejectBtn = $("reject-btn");
 const rejectError = $("reject-error");
+const passportDlg = $("passport-dialog");
 
 // Common reasons. Picking one fills in the message, which can still be edited.
 const REASONS = [
@@ -72,6 +73,99 @@ const dateTime = (iso) =>
   iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const tripOf = (b) => [b.city, b.countryName].filter(Boolean).join(", ");
+const photoUrl = (ref) => `/api/admin/passport-photo?ref=${encodeURIComponent(ref)}`;
+/** Age on a day, from a "YYYY-MM-DD" birth date. */
+function ageOn(birth, day = new Date().toISOString().slice(0, 10)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birth || "")) return null;
+  let age = Number(day.slice(0, 4)) - Number(birth.slice(0, 4));
+  if (day.slice(5) < birth.slice(5)) age--;
+  return age;
+}
+
+/* ---------- passport ---------- */
+/** "Valid until Mar 3, 2031" in green, or why it doesn't last long enough in red. */
+function expiryLine(pp) {
+  const span = el("span", pp.validLongEnough ? "passport-ok" : "passport-warn");
+  span.textContent = pp.validLongEnough
+    ? `✓ Valid long enough (needs ${shortDate(pp.validUntilNeeded)}, ${pp.months} months after the trip)`
+    : `Expires too soon: it must be valid until at least ${shortDate(pp.validUntilNeeded)}, ${pp.months} months after the trip`;
+  return span;
+}
+
+/** The photo, linking to the full-size image; or why there isn't one. */
+function photoFigure(figure, p, { small = false } = {}) {
+  figure.replaceChildren();
+  figure.classList.toggle("is-empty", !p.passport.hasPhoto);
+  if (!p.passport.hasPhoto) {
+    figure.append(el("p", null, small ? "No passport photo" : "No passport photo for this booking. It was made before customers were asked to upload one."));
+    return;
+  }
+  const link = el("a");
+  link.href = photoUrl(p.booking.reference);
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.title = "Open full size in a new tab";
+  const img = el("img");
+  img.alt = `Passport photo page of ${p.passport.fullName}`;
+  img.decoding = "async";
+  img.addEventListener("error", () => figure.replaceChildren(el("p", null, "The photo couldn't be loaded. Refresh and try again.")));
+  img.src = link.href;
+  link.append(img);
+  figure.append(link);
+  if (!small) figure.append(el("figcaption", null, "Click the photo to open it full size."));
+}
+
+function openPassport(p) {
+  const pp = p.passport;
+  const b = p.booking;
+  $("passport-kicker").textContent = `Passport · ${b.reference}`;
+  $("passport-heading").textContent = pp.fullName;
+  $("passport-meta").textContent =
+    `Lead traveler · ${tripOf(b)}, ${shortDate(b.start)} – ${shortDate(b.end)}` +
+    (b.travelers > 1 ? ` · ${b.travelers} travelers: the team collects the companions' passports` : "");
+
+  photoFigure($("passport-photo"), p);
+
+  const age = ageOn(pp.birthDate);
+  const details = $("passport-details");
+  details.replaceChildren();
+  for (const [term, value] of [
+    ["Full name", pp.fullName],
+    ["Passport number", el("span", "passport-number", pp.number)],
+    ["Expiry date", shortDate(pp.expiry)],
+    ["", expiryLine(pp)],
+    ["Date of birth", `${shortDate(pp.birthDate)}${age != null ? ` (age ${age})` : ""}`],
+    ["Nationality", pp.nationality],
+    ["Gender", pp.gender],
+    ["Email", pp.email],
+    ["Phone", pp.phone],
+    ["Account", `${p.customer} · ${p.email} · ID #${p.customerId}`],
+  ]) {
+    const div = el("div");
+    if (!term) div.className = "passport-status";
+    div.append(el("dt", null, term), el("dd"));
+    div.lastChild.append(value);
+    details.append(div);
+  }
+  passportDlg.showModal();
+}
+
+passportDlg.addEventListener("click", (e) => {
+  if (e.target.closest("[data-close]")) passportDlg.close();
+});
+// Drop the image once closed. The close event comes a moment later, so skip it if the dialog was reopened.
+passportDlg.addEventListener("close", () => {
+  if (!passportDlg.open) $("passport-photo").replaceChildren();
+});
+
+function passportButton(p) {
+  const btn = el("button", "link-btn");
+  btn.type = "button";
+  btn.textContent = p.passport.hasPhoto ? "View passport" : "View passport (no photo)";
+  if (!p.passport.validLongEnough) btn.append(el("span", "passport-flag", " · expires too soon"));
+  btn.addEventListener("click", () => openPassport(p));
+  return btn;
+}
 
 function showMessage(title, text) {
   section.hidden = true;
@@ -125,7 +219,7 @@ function row(p) {
   if (p.status === "pending") tr.className = "is-pending";
   tr.append(
     cell(dateTime(p.createdAt)),
-    cell(el("strong", null, p.customer), el("small", null, `${p.email} · ID #${p.customerId}`)),
+    cell(el("strong", null, p.customer), el("small", null, `${p.email} · ID #${p.customerId}`), passportButton(p)),
     cell(
       el("strong", null, p.booking.reference),
       el("small", null, `${tripOf(p.booking)} · departs ${shortDate(p.booking.start)} · ${plural(p.booking.travelers, "traveler")}`)
@@ -143,7 +237,8 @@ function render() {
   const shown = payments.filter(
     (p) =>
       (!status || p.status === status) &&
-      (!words || `${p.customer} ${p.email} ${p.booking.reference} ${p.booking.city}`.toLowerCase().includes(words))
+      (!words ||
+        `${p.customer} ${p.email} ${p.booking.reference} ${p.booking.city} ${p.passport.fullName} ${p.passport.number}`.toLowerCase().includes(words))
   );
   rows.replaceChildren(...shown.map(row));
   if (!shown.length) {
@@ -213,6 +308,24 @@ function openAccept(p) {
     div.append(el("dt", null, term), el("dd", null, value));
     summary.append(div);
   }
+  // Passport check: the photo, and the details to compare it with.
+  const pp = p.passport;
+  const check = $("accept-passport");
+  const figure = el("figure", "passport-photo passport-photo--small");
+  photoFigure(figure, p, { small: true });
+  const facts = el("div", "passport-facts");
+  facts.append(
+    el("strong", null, "Passport"),
+    el("span", null, `${pp.fullName} · ${pp.number}`),
+    el("span", null, `${pp.nationality} · born ${shortDate(pp.birthDate)} · expires ${shortDate(pp.expiry)}`),
+    expiryLine(pp)
+  );
+  const view = el("button", "btn-secondary btn-small", "View passport");
+  view.type = "button";
+  view.addEventListener("click", () => openPassport(p));
+  facts.append(view);
+  check.replaceChildren(figure, facts);
+
   acceptBtn.textContent = `Accept ${usd(p.amountCents)}`;
   acceptError.textContent = "";
   dlg.showModal();

@@ -137,13 +137,15 @@ Open **Payments** in the top bar. Every payment a customer makes on the booking 
   - *Couldn't match it to the booking:* "We couldn't match this payment to your booking. Please pay again, or send us your payment receipt so we can look into it."
 
   Rejecting leaves the booking and its balance unchanged, and its seats stay held. The customer gets "Payment not confirmed" with your message in their notification bell, plus a **Pay again** button. The balance page shows your message too. A rejected downpayment or full payment is paid again in the same amount; a rejected balance payment, as the balance. The new payment arrives here as Pending. The reasons are in `REASONS` in `js/payments.js`.
+- **View passport** (under each customer) shows the lead traveler's passport: the details they entered when booking (full name, passport number, expiry date, date of birth and age, nationality, gender, email, phone) and the photo of their passport's photo page. Click the photo to open it full size. It also says whether the passport is valid for at least 6 months after the trip, and the row is flagged "expires too soon" when it isn't. The **Accept** dialog shows the same passport check, so you can compare the photo with the details before accepting. Bookings made before photos were asked for show "No passport photo". For groups, only the lead traveler's passport is collected online.
+- Passport photos are only served to admins (`GET /api/admin/passport-photo?ref=`), never cached. Each admin's first look at a booking's passport photo in 30 minutes is recorded in Admin Activity. Search also finds payments by passport number.
 - Accepted and rejected payments are final. The database refuses changes to them. Payments on cancelled bookings can't be accepted.
 
 On the booking site, a customer whose payment is pending sees "Payment being confirmed" in their bell and on the balance page instead of a Pay button. Bookings made before payment records existed got accepted records for what they had already paid, shown as "Recorded before payment review".
 
 ## Admin Activity
 
-Open **Activity** in the top bar. It lists what admins did, newest first: log ins, failed log ins and log outs; accepting or rejecting a payment (with the message); saving or deleting a country or city; adding, changing, moving or deleting FAQ questions and topics; creating a contract, saving changes (what changed: title, terms, status, "applies to") and publishing a version; and admin access granted or removed with `npm run admin`.
+Open **Activity** in the top bar. It lists what admins did, newest first: log ins, failed log ins and log outs; accepting or rejecting a payment (with the message); viewing a passport photo; saving or deleting a country or city; adding, changing, moving or deleting FAQ questions and topics; creating a contract, saving changes (what changed: title, terms, status, "applies to") and publishing a version; and admin access granted or removed with `npm run admin`.
 
 Each entry shows the date and time, the admin (name, email, ID), the action, details, and the IP address and browser. Filter by action, or search by name, email, booking reference, contract title or IP. 50 entries load at a time; **Show older activity** loads more.
 

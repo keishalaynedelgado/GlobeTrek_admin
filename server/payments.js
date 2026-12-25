@@ -5,7 +5,7 @@
 // message instead; the booking stays as it was and they can pay again. Either is final.
 // The payments table belongs to the booking site (Travel_agency_booking/server/db.js).
 import { db, q } from "./db.js";
-import { findCountry, findTour } from "./config.js";
+import { GENDERS, PASSPORT_VALID_MONTHS, addDays, addMonths, findCountry, findSlot, findTour } from "./config.js";
 
 const KIND = { downpayment: "Downpayment", full: "Full payment", balance: "Balance" };
 const iso = (sqlite) => (sqlite ? `${sqlite.replace(" ", "T")}Z` : null);
@@ -36,6 +36,9 @@ export function paymentList(status = "") {
     counts,
     payments: rows.map((p) => {
       const tour = findTour(p.tour_id);
+      // The trip's last day, to check the passport is valid long enough after it.
+      const tripEnd = findSlot(tour, p.slot_start)?.end ?? (tour ? addDays(p.slot_start, tour.nights) : p.slot_start);
+      const validUntilNeeded = addMonths(tripEnd, PASSPORT_VALID_MONTHS);
       return {
         id: p.id,
         createdAt: iso(p.created_at),
@@ -67,6 +70,22 @@ export function paymentList(status = "") {
           balanceCents: p.total_cents - p.paid_cents,
           pendingCents: pendingByRef.get(p.booking_reference) ?? 0,
           balanceDue: p.balance_due,
+          end: tripEnd,
+        },
+        // The lead traveler, as entered when booking. Companions' passports are collected by the team.
+        passport: {
+          fullName: p.lead_name,
+          email: p.traveler_email,
+          phone: p.phone,
+          birthDate: p.birth_date,
+          nationality: p.nationality,
+          gender: GENDERS[p.gender] ?? p.gender,
+          number: p.passport_no,
+          expiry: p.passport_expiry,
+          validUntilNeeded,
+          validLongEnough: p.passport_expiry >= validUntilNeeded,
+          hasPhoto: Boolean(p.has_passport_photo),
+          months: PASSPORT_VALID_MONTHS,
         },
       };
     }),

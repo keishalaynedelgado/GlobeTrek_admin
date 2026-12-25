@@ -74,7 +74,7 @@
         </div>
         <div class="field grow">
           <label for="p-search">Search</label>
-          <input id="p-search" type="search" placeholder="Name, email or booking reference" />
+          <input id="p-search" type="search" placeholder="Name, email, booking reference or passport number" />
         </div>
         <button type="button" class="btn-secondary" id="refresh">Refresh</button>
       </div>
@@ -103,6 +103,7 @@
       <button type="button" class="close" data-close aria-label="Close">×</button>
     </header>
     <dl class="pay-summary" id="accept-summary"></dl>
+    <section class="passport-check" id="accept-passport" aria-label="Passport check"></section>
     <p class="note">Only accept once you've confirmed the money arrived. Accepted payments can't be undone.</p>
     <p class="form-error" id="accept-error" role="alert"></p>
     <footer class="actions">
@@ -138,6 +139,26 @@
         <button type="submit" class="btn-danger" id="reject-btn">Reject Payment</button>
       </footer>
     </form>
+  </dialog>
+
+  <!-- The lead traveler's passport: what they entered when booking, and the photo they uploaded -->
+  <dialog class="dialog" id="passport-dialog" aria-labelledby="passport-heading">
+    <header class="dialog-head">
+      <div>
+        <p class="kicker" id="passport-kicker">Passport</p>
+        <h2 id="passport-heading"></h2>
+        <p class="meta" id="passport-meta"></p>
+      </div>
+      <button type="button" class="close" data-close aria-label="Close">×</button>
+    </header>
+    <div class="passport-view">
+      <figure class="passport-photo" id="passport-photo"></figure>
+      <dl class="passport-details" id="passport-details"></dl>
+    </div>
+    <p class="note">Passport details are private. Only use them for this customer's bookings. Opening a passport photo is recorded in Admin Activity.</p>
+    <footer class="actions">
+      <button type="button" class="btn-secondary" data-close>Close</button>
+    </footer>
   </dialog>
 
   <script type="module" src="/js/payments.js"></script>
